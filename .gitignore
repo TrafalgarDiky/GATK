@@ -1,0 +1,26 @@
+# ============================================================
+# GATK - Root .gitignore
+# (backend/.gitignore mengurus aturan khusus backend)
+# ============================================================
+
+# ----- Editor / IDE -----
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ----- OS noise -----
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ----- Logs umum -----
+*.log
+
+# ----- Environment (root-level fallback) -----
+.env
+.env.local
+
+# ----- AI skills reference (read-only material, jangan commit) -----
+ai-skills/

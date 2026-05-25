@@ -1,0 +1,52 @@
+{
+  "name": "gatk-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Backend REST API for GATK (Sistem Informasi Gudang Alat Tulis Kantor)",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "nodemon src/server.js",
+    "start": "node src/server.js",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write \"src/**/*.{js,json}\" \"prisma/**/*.prisma\"",
+    "format:check": "prettier --check \"src/**/*.{js,json}\" \"prisma/**/*.prisma\"",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:studio": "prisma studio",
+    "prisma:reset": "prisma migrate reset",
+    "db:seed": "node prisma/seed.js"
+  },
+  "keywords": [
+    "gatk",
+    "atk",
+    "inventory",
+    "rest-api",
+    "express",
+    "prisma",
+    "kkp"
+  ],
+  "author": "",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@prisma/client": "^6.19.3",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "helmet": "^8.2.0",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.4.0",
+    "eslint-config-prettier": "^10.1.8",
+    "globals": "^17.6.0",
+    "nodemon": "^3.1.14",
+    "prettier": "^3.8.3",
+    "prisma": "^6.19.3"
+  }
+}

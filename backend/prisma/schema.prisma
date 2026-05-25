@@ -1,0 +1,324 @@
+// =============================================================
+// GATK - Prisma Schema
+// =============================================================
+// Dokumentasi: https://pris.ly/d/prisma-schema
+//
+// Konvensi schema ini:
+//   - Model name: PascalCase singular  (e.g. User)
+//   - Field name di Prisma: camelCase   (e.g. mustChangePassword)
+//   - Column name di DB:    snake_case  (via @map / @@map) -> match LRS KKP
+//   - PK: id String @default(cuid())   -> sortable + collision-safe
+//   - FK: pakai relation + @map ke kolom snake_case
+//
+// Cara pakai:
+//   npx prisma format          -> rapikan & validate schema
+//   npx prisma generate        -> generate Prisma Client JS
+//   npx prisma migrate dev     -> buat migration + apply ke DB
+//   npx prisma studio          -> buka GUI database di browser
+// =============================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// =============================================================
+// ENUMS (5)
+// =============================================================
+// Enum disimpan sebagai TYPE di PostgreSQL.
+// Lebih aman dari String biasa karena DB tolak nilai di luar daftar.
+
+/// Role pengguna sistem.
+enum Role {
+  STAFF
+  ADMIN
+  PETUGAS
+}
+
+/// Status verifikasi akun (oleh admin).
+enum StatusAkun {
+  BELUM_VERIFIKASI
+  AKTIF
+  DITOLAK
+}
+
+/// Status permintaan dari sudut pandang admin.
+/// MENUNGGU_ADMIN -> DISETUJUI_ADMIN -> SELESAI
+///                \-> DITOLAK_ADMIN
+enum StatusAdmin {
+  MENUNGGU_ADMIN
+  DISETUJUI_ADMIN
+  DITOLAK_ADMIN
+  SELESAI
+}
+
+/// Status tugas petugas (mobile).
+/// MENUNGGU -> DIAMBIL -> SEDANG_DIANTAR -> SELESAI
+enum StatusTugas {
+  MENUNGGU
+  DIAMBIL
+  SEDANG_DIANTAR
+  SELESAI
+}
+
+/// Jenis perubahan stok yang dicatat di log_stok.
+/// PERMINTAAN_DISETUJUI = stok keluar saat admin APPROVE permintaan
+///                        (1 transaction atomic dengan approve flow).
+///                        referensi_id -> permintaan.id
+/// RESTOCK              = stok masuk dari stok_masuk.
+///                        referensi_id -> stok_masuk.id
+/// PENYESUAIAN          = adjustment manual oleh admin (cek fisik, koreksi, dll).
+///                        referensi_id -> null atau id custom
+enum JenisLogStok {
+  PERMINTAAN_DISETUJUI
+  RESTOCK
+  PENYESUAIAN
+}
+
+// =============================================================
+// MODELS - Master Data (2 / 8)
+// =============================================================
+
+/// Tabel users.
+/// Menyimpan semua akun: STAFF, ADMIN, PETUGAS.
+model User {
+  id                   String     @id @default(cuid()) @map("id_user")
+  nama                 String     @map("nama_user")
+  email                String     @unique
+  divisi               String // HR / Finance / GA / IT (validasi di API)
+  passwordHash         String     @map("password_hash")
+  role                 Role
+  statusAkun           StatusAkun @default(BELUM_VERIFIKASI) @map("status_akun")
+  mustChangePassword   Boolean    @default(false) @map("must_change_password")
+  resetPasswordToken   String?    @map("reset_password_token")
+  resetPasswordExpires DateTime?  @map("reset_password_expires")
+  createdAt            DateTime   @default(now()) @map("created_at")
+  updatedAt            DateTime   @updatedAt @map("updated_at")
+
+  // Back-relations (dipakai oleh model lain di Part 2 & 3).
+  // Nama relation perlu eksplisit karena Permintaan punya 3 FK ke User.
+  permintaanDibuat    Permintaan[]   @relation("PermintaanPeminta")
+  permintaanDisetujui Permintaan[]   @relation("PermintaanApprover")
+  permintaanDikunci   Permintaan[]   @relation("PermintaanAssignee")
+  tugasPetugas        TugasPetugas[]
+  stokMasukDicatat    StokMasuk[]
+  logStokDicatat      LogStok[]
+  deviceTokens        DeviceToken[]
+
+  @@map("users")
+}
+
+/// Tabel barang.
+/// Master ATK yang bisa direquest dan distok.
+model Barang {
+  id          String   @id @default(cuid()) @map("id_barang")
+  kodeBarang  String   @unique @map("kode_barang")
+  namaBarang  String   @map("nama_barang")
+  deskripsi   String?
+  satuan      String // pcs / box / rim / pak
+  stok        Int      @default(0)
+  stokMinimum Int      @default(0) @map("stok_minimum") // ambang low-stock warning
+  gambarUrl   String?  @map("gambar_url") // path di uploads/items/
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  // Back-relations (di Part 2 & 3).
+  permintaanItem PermintaanItem[]
+  stokMasuk      StokMasuk[]
+  logStok        LogStok[]
+
+  @@map("barang")
+}
+
+// =============================================================
+// MODELS - Workflow (3 / 8)
+// =============================================================
+
+/// Tabel permintaan.
+/// Header permintaan ATK dari staff. Detail barang ada di PermintaanItem (1:N).
+/// 1 permintaan = 1 tugas distribusi (1:1, optional sampai admin approve).
+///
+/// State machine status_admin:
+///   MENUNGGU_ADMIN --(approve)-> DISETUJUI_ADMIN --(tugas SELESAI)-> SELESAI
+///                  \-(reject)--> DITOLAK_ADMIN
+///
+/// CATATAN STOK:
+///   Stok barang dikurangi saat APPROVE (bukan saat tugas SELESAI).
+///   Approve flow harus 1 transaction atomic:
+///     1. validate stok cukup (re-check di dalam transaction)
+///     2. kurangi barang.stok
+///     3. insert log_stok (jenis PERMINTAAN_DISETUJUI, referensi_id = permintaan.id)
+///     4. update permintaan.status_admin -> DISETUJUI_ADMIN + isi approved_by/at
+///     5. create tugas_petugas (status MENUNGGU, petugas_id NULL)
+///   Tugas SELESAI hanya menandai distribusi fisik selesai, TIDAK ubah stok lagi.
+model Permintaan {
+  id              String      @id @default(cuid()) @map("id_permintaan")
+  kodePermintaan  String      @unique @map("kode_permintaan") // format: PR-2026-001 (di-generate service layer)
+  pemintaId       String      @map("peminta_id") // FK -> users (staff yg request)
+  statusAdmin     StatusAdmin @default(MENUNGGU_ADMIN) @map("status_admin")
+  approvedBy      String?     @map("approved_by") // FK -> users (admin yg approve/reject), null saat MENUNGGU_ADMIN
+  approvedAt      DateTime?   @map("approved_at") // timestamp keputusan admin
+  catatanAdmin    String?     @map("catatan_admin") // alasan tolak / catatan tambahan
+  assignedAdminId String?     @map("assigned_admin_id") // FK -> users (admin yg sedang lock review)
+  lockedAt        DateTime?   @map("locked_at") // kapan permintaan di-lock; lock expire di-handle service layer
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+
+  // Forward relations -> User (3 FK ke User, jadi WAJIB pakai relation name).
+  peminta       User  @relation("PermintaanPeminta", fields: [pemintaId], references: [id])
+  approver      User? @relation("PermintaanApprover", fields: [approvedBy], references: [id])
+  assignedAdmin User? @relation("PermintaanAssignee", fields: [assignedAdminId], references: [id])
+
+  // Child relations.
+  items PermintaanItem[]
+  tugas TugasPetugas? // 1:1 optional — tugas exist hanya setelah DISETUJUI_ADMIN
+
+  // Indexes untuk query umum (admin queue, staff history).
+  @@index([statusAdmin, createdAt])
+  @@index([pemintaId, createdAt])
+  @@map("permintaan")
+}
+
+/// Tabel permintaan_item.
+/// Detail barang per permintaan. Immutable (tidak ada updatedAt) — edit = delete+insert.
+/// Cascade delete: cancel permintaan di MENUNGGU_ADMIN otomatis hapus item-nya.
+model PermintaanItem {
+  id            String   @id @default(cuid()) @map("id_permintaan_item")
+  permintaanId  String   @map("permintaan_id")
+  barangId      String   @map("barang_id")
+  jumlahDiminta Int      @map("jumlah_diminta") // harus > 0 (validasi di API)
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  permintaan Permintaan @relation(fields: [permintaanId], references: [id], onDelete: Cascade)
+  barang     Barang     @relation(fields: [barangId], references: [id], onDelete: Restrict)
+
+  // Index untuk lookup item by permintaan (sering dipakai saat detail page).
+  @@index([permintaanId])
+  @@map("permintaan_item")
+}
+
+/// Tabel tugas_petugas.
+/// Tugas distribusi auto-create saat admin approve permintaan.
+///
+/// PURE DELIVERY TRACKING:
+///   Tugas TIDAK mempengaruhi stok. Stok sudah dikurangi saat APPROVE permintaan.
+///   Tugas hanya track progress distribusi fisik dari gudang ke divisi tujuan.
+///   Saat status_tugas -> SELESAI: trigger permintaan.status_admin -> SELESAI (cascade),
+///   tanpa update stok.
+///
+/// Aturan kunci:
+///   - permintaanId UNIQUE -> 1 permintaan = 1 tugas
+///   - petugasId NULLABLE  -> pull system; tugas "tersedia" sampai diambil petugas
+///   - lokasiTujuan SNAPSHOT -> copy dari users.divisi saat dibuat (tidak ikut berubah)
+///
+/// State machine status_tugas:
+///   MENUNGGU --(petugas take)--> DIAMBIL --(start)--> SEDANG_DIANTAR --(complete)--> SELESAI
+model TugasPetugas {
+  id             String      @id @default(cuid()) @map("id_tugas_petugas")
+  permintaanId   String      @unique @map("permintaan_id") // UNIQUE -> 1:1 dengan Permintaan
+  petugasId      String?     @map("petugas_id") // nullable -> pull system
+  lokasiTujuan   String      @map("lokasi_tujuan") // snapshot users.divisi peminta
+  statusTugas    StatusTugas @default(MENUNGGU) @map("status_tugas")
+  dibuatOtomatis Boolean     @default(true) @map("dibuat_otomatis") // true = dari approve; false = admin create manual (future)
+  createdAt      DateTime    @default(now()) @map("created_at")
+  updatedAt      DateTime    @updatedAt @map("updated_at")
+
+  permintaan Permintaan @relation(fields: [permintaanId], references: [id], onDelete: Cascade)
+  petugas    User?      @relation(fields: [petugasId], references: [id])
+
+  // Indexes untuk query "available tasks" (petugasId IS NULL + statusTugas MENUNGGU)
+  // dan "my tasks" (petugasId = me).
+  @@index([statusTugas, createdAt])
+  @@index([petugasId, statusTugas])
+  @@map("tugas_petugas")
+}
+
+// =============================================================
+// MODELS - Audit & Auxiliary (3 / 8)
+// =============================================================
+
+/// Tabel stok_masuk.
+/// Histori penambahan stok (restock manual oleh admin).
+/// Immutable audit trail - hanya INSERT, tidak ada UPDATE/DELETE.
+///
+/// Insert flow (di service layer Phase 3):
+///   1. validate jumlah > 0
+///   2. update barang.stok += jumlahMasuk
+///   3. insert stok_masuk
+///   4. insert log_stok (jenis RESTOCK, referensi_id = stokMasuk.id)
+///   semua dalam 1 transaction atomic.
+model StokMasuk {
+  id          String   @id @default(cuid()) @map("id_stok_masuk")
+  barangId    String   @map("barang_id")
+  jumlahMasuk Int      @map("jumlah_masuk") // > 0 (validasi di API)
+  sumber      String // mis. "Pembelian Q1 2026" / "Hibah Dinas X"
+  tanggal     DateTime // tanggal real barang masuk (bisa beda dgn createdAt)
+  adminId     String   @map("admin_id") // admin yg catat restock
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  barang Barang @relation(fields: [barangId], references: [id], onDelete: Restrict)
+  admin  User   @relation(fields: [adminId], references: [id], onDelete: Restrict)
+
+  // Index untuk laporan restock per barang per periode (Phase 6 - Laporan).
+  @@index([barangId, tanggal])
+  @@index([tanggal])
+  @@map("stok_masuk")
+}
+
+/// Tabel log_stok.
+/// Audit trail SEMUA perubahan stok barang (masuk, keluar, koreksi).
+/// Immutable - hanya INSERT, tidak ada UPDATE/DELETE.
+///
+/// Field perubahan: integer signed.
+///   POSITIF -> stok masuk (RESTOCK / PENYESUAIAN tambah)
+///   NEGATIF -> stok keluar (PERMINTAAN_DISETUJUI / PENYESUAIAN kurang)
+///
+/// Field referensi_id: poly-reference (BUKAN FK karena rujuk tabel berbeda):
+///   - jenis PERMINTAAN_DISETUJUI -> permintaan.id
+///   - jenis RESTOCK              -> stok_masuk.id
+///   - jenis PENYESUAIAN          -> nullable (atau id custom)
+model LogStok {
+  id          String       @id @default(cuid()) @map("id_log_stok")
+  barangId    String       @map("barang_id")
+  perubahan   Int // signed: + masuk, - keluar
+  jenis       JenisLogStok
+  referensiId String?      @map("referensi_id") // poly-reference (lihat doc comment)
+  keterangan  String? // detail/catatan tambahan
+  adminId     String       @map("admin_id") // user yg trigger (admin/petugas/system)
+  createdAt   DateTime     @default(now()) @map("created_at")
+
+  barang Barang @relation(fields: [barangId], references: [id], onDelete: Restrict)
+  admin  User   @relation(fields: [adminId], references: [id], onDelete: Restrict)
+
+  // Index untuk audit query: history per barang, filter jenis, range tanggal.
+  @@index([barangId, createdAt])
+  @@index([jenis, createdAt])
+  @@map("log_stok")
+}
+
+/// Tabel device_tokens.
+/// Registry device mobile (Flutter) per user.
+///
+/// CATATAN: KKP pakai POLLING (bukan push), tapi tabel ini tetap ada untuk:
+///   - identifikasi device active per user (audit login mobile)
+///   - future-proof kalau suatu hari mau aktifkan FCM push
+///
+/// Cascade delete: kalau user dihapus -> token-nya ikut hilang (bukan audit data).
+model DeviceToken {
+  id        String   @id @default(cuid()) @map("id_device_token")
+  userId    String   @map("user_id")
+  token     String   @unique
+  platform  String // "android" / "ios" (validasi di API)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Index untuk lookup "device aktif user X".
+  @@index([userId])
+  @@map("device_tokens")
+}
