@@ -21,6 +21,9 @@
     "prisma:reset": "prisma migrate reset",
     "db:seed": "node prisma/seed.js"
   },
+  "prisma": {
+    "seed": "node prisma/seed.js"
+  },
   "keywords": [
     "gatk",
     "atk",
@@ -34,6 +37,7 @@
   "license": "UNLICENSED",
   "dependencies": {
     "@prisma/client": "^6.19.3",
+    "bcrypt": "^6.0.0",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
