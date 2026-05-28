@@ -943,4 +943,315 @@ Manfaat:
 
 ---
 
-*File ini lanjutan dari `day-1.md`. Akan dilanjutkan dengan `day-3.md` saat sesi berikutnya.*
+# DAY 3 CONTINUATION — Closing Phase 1
+
+**Tanggal:** Rabu, 26 Mei 2026
+**Sesi:** ~10:30 WIB - 10:50 WIB (~20 menit eksekusi efektif)
+**Phase yang Diselesaikan:** Step 1.3.3, 1.3.4, 1.3.5 → **Phase 1 RESMI TUTUP**
+
+> **Catatan:** Sesi Day 3 ini awalnya direncanakan jadi `day-3.md` terpisah, tapi karena scope-nya kecil (cuma closing 3 sub-step terakhir Step 1.3) dan terkait erat dengan Day 2, dijadikan satu file di sini. `day-3.md` baru akan dibuat saat masuk Phase 2 (Auth).
+
+---
+
+## Day 3 - Step 1.3.3 — Tulis `prisma/seed.js`
+
+**Waktu eksekusi:** ~15 menit
+
+### Yang Dilakukan
+
+File baru: `backend/prisma/seed.js` (157 baris)
+
+**Struktur file:**
+- Imports: `PrismaClient` + `hashPassword` (dari `src/utils/password.js`)
+- 2 const array: `USERS_SEED` (3 row) + `BARANG_SEED` (5 row)
+- 2 async function: `seedUsers()` + `seedBarang()`
+- `main()` orchestrator + `catch/finally` pattern (close DB connection)
+
+### Design Decision yang Di-apply
+
+| Aspek | Implementasi |
+|---|---|
+| Idempotent | `prisma.upsert({ where, update, create })` |
+| Re-run behavior | Full refresh — update semua field termasuk password (re-hash) |
+| Iterasi | Sequential `for...of` (bukan `Promise.all`) → output log berurutan + thread pool tidak jenuh |
+| Status seeded users | `AKTIF` + `mustChangePassword: false` (skip verification untuk dev) |
+| Password | Predictable: `Admin123!`, `Staff123!`, `Petugas123!` — DEV ONLY |
+| Error handling | `main().catch().finally(disconnect)` — standar Prisma seed |
+
+### Data yang Ditulis
+
+**3 Users (1 per role):**
+
+| Email | Role | Divisi | Plain Password |
+|---|---|---|---|
+| admin@gatk.dev | ADMIN | IT | Admin123! |
+| staff@gatk.dev | STAFF | HR | Staff123! |
+| petugas@gatk.dev | PETUGAS | GA | Petugas123! |
+
+**5 Barang ATK:**
+
+| Kode | Nama | Stok | Satuan | Stok Min |
+|---|---|---|---|---|
+| ATK-001 | Pulpen Standard | 100 | pcs | 20 |
+| ATK-002 | Kertas A4 | 50 | rim | 10 |
+| ATK-003 | Stapler | 15 | pcs | 5 |
+| ATK-004 | Pensil 2B | 80 | pcs | 15 |
+| ATK-005 | Spidol Whiteboard | 25 | pcs | 5 |
+
+### Verifikasi Pra-Run
+
+- `node --check prisma/seed.js` → exit 0 ✅
+- `npx eslint prisma/seed.js` → exit 0 ✅
+- ReadLints → No errors ✅
+
+---
+
+## Day 3 - Step 1.3.4 — Konfigurasi `package.json prisma.seed`
+
+**Waktu eksekusi:** ~3 menit
+
+### Yang Dilakukan
+
+Tambah 3 baris di `backend/package.json` (lokasi antara `scripts` dan `keywords`):
+
+```json
+"prisma": {
+  "seed": "node prisma/seed.js"
+}
+```
+
+### Tujuan
+
+Beri tahu Prisma CLI di mana script seed berada, supaya command `npx prisma db seed` work — selain `npm run db:seed` yang sudah ada dari Day 1.
+
+### Perbedaan 2 Command Setelah Konfig Ini
+
+| Command | Source | Auto-run di | Use case |
+|---|---|---|---|
+| `npm run db:seed` | npm scripts | Manual saja | Quick re-seed standalone |
+| `npx prisma db seed` | Prisma CLI baca `package.json#prisma.seed` | `prisma migrate reset` otomatis, CI/CD | Resmi Prisma workflow |
+
+### Verifikasi
+
+- JSON valid (parse via `JSON.parse(fs.readFileSync('package.json'))`) ✅
+- Existing 11 npm scripts tidak diubah ✅
+
+---
+
+## Day 3 - Step 1.3.5 — Run Seed + Verify DB
+
+**Waktu eksekusi:** ~5 menit
+
+### Run Seed
+
+```powershell
+npx prisma db seed
+```
+
+**Output sukses (first run):**
+```
+=== GATK Seed Started ===
+[Seed] Seeding 3 users...
+  OK ADMIN   | admin@gatk.dev       | divisi: IT
+  OK STAFF   | staff@gatk.dev       | divisi: HR
+  OK PETUGAS | petugas@gatk.dev     | divisi: GA
+[Seed] Seeding 5 barang...
+  OK ATK-001 | Pulpen Standard      | stok: 100 pcs (min: 20)
+  OK ATK-002 | Kertas A4            | stok: 50 rim (min: 10)
+  OK ATK-003 | Stapler              | stok: 15 pcs (min: 5)
+  OK ATK-004 | Pensil 2B            | stok: 80 pcs (min: 15)
+  OK ATK-005 | Spidol Whiteboard    | stok: 25 pcs (min: 5)
+[Seed] Total duration: 737.282ms
+=== GATK Seed Completed ===
+```
+
+### Verifikasi DB Content
+
+Pakai script temp `__verify-seed.js` (lalu dihapus setelah verify):
+
+| Verifikasi | Hasil |
+|---|---|
+| Total `users` row | 3 (expected 3) ✅ |
+| Total `barang` row | 5 (expected 5) ✅ |
+| Semua user `statusAkun = AKTIF` | ✅ |
+| Semua user `mustChangePassword = false` | ✅ |
+| Login test `admin@gatk.dev` + `Admin123!` | MATCH ✓ |
+| Login test `staff@gatk.dev` + `Staff123!` | MATCH ✓ |
+| Login test `petugas@gatk.dev` + `Petugas123!` | MATCH ✓ |
+| Login test `admin@gatk.dev` + `WrongPassword` | NO MATCH ✗ (sesuai harapan) |
+
+### Idempotency Test
+
+Re-run `npx prisma db seed` kedua kali:
+
+- 3 user + 5 barang processed via upsert (semua sudah ada → update mode)
+- **No "unique constraint violation" error** ✅
+- Duration: **204ms** (vs 737ms first run) — lebih cepat karena Prisma client warm + bcrypt thread pool warm
+
+---
+
+## Day 3 - File Baru / Dimodifikasi
+
+| Path | Status | Step |
+|---|---|---|
+| `backend/prisma/seed.js` | BARU (157 baris) | 1.3.3 |
+| `backend/package.json` | MODIFIED (+3 baris `prisma.seed` block) | 1.3.4 |
+| `backend/__verify-seed.js` | BARU lalu DIHAPUS (temp verify script) | 1.3.5 |
+| Data di tabel `users` | 3 row ter-insert | 1.3.5 |
+| Data di tabel `barang` | 5 row ter-insert | 1.3.5 |
+
+---
+
+## Day 3 - Issue Minor (Tidak Blocking)
+
+### Prisma 7 Deprecation Warning
+
+Saat run `npx prisma db seed`, muncul warning:
+
+```
+warn The configuration property `package.json#prisma` is deprecated
+and will be removed in Prisma 7. Please migrate to a Prisma config file
+(e.g., `prisma.config.ts`).
+For more information, see: https://pris.ly/prisma-config
+```
+
+**Konteks:**
+- Kita pakai Prisma 6.19.3 — config di `package.json` **masih supported**.
+- Prisma 7 akan butuh file terpisah `prisma.config.ts`.
+
+**Decision:**
+- Sekarang: **ignore warning** (tidak break apapun, seed tetap jalan).
+- Saat upgrade ke Prisma 7 (tidak dalam scope project ini): migrate config.
+- Catat di TODO untuk Phase 10 (Deployment) atau saat ada alasan upgrade.
+
+---
+
+## Day 3 - PHASE 1 STATUS FINAL
+
+| Step | Nama | Day | Status |
+|---|---|---|---|
+| 1.1.1 - 1.1.7 | Backend Foundation (Express + Prisma + env + ESLint) | Day 1 | ✅ DONE |
+| 1.2.1 - 1.2.5 | Database Foundation (schema + migration + Prisma Client) | Day 2 | ✅ DONE |
+| 1.3.1 - 1.3.2 | bcrypt + password utility | Day 2 | ✅ DONE |
+| 1.3.3 - 1.3.5 | Seed + verification | Day 3 | ✅ DONE |
+
+**🎉 Phase 1 (Backend Foundation) RESMI TUTUP.**
+
+Foundation backend siap untuk Phase 2 (Auth & RBAC).
+
+---
+
+## Day 3 - Materi Baru yang Dipelajari
+
+### 1. `upsert` Pattern di Prisma
+
+```js
+await prisma.user.upsert({
+  where: { email: 'admin@gatk.dev' },   // lookup unique key
+  update: { /* refresh field kalau row ada */ },
+  create: { /* full data kalau row belum ada */ },
+});
+```
+
+- `where` **wajib pakai unique key** (PK, @unique field, atau compound unique)
+- `update` dan `create` **boleh beda field set** — biasa-nya `create` lebih lengkap
+- Atomic di DB level (single SQL via `INSERT ... ON CONFLICT DO UPDATE`)
+- Idempotent by design: run berapa kalipun aman
+
+### 2. Sequential vs Parallel di Seed Script
+
+| Pendekatan | Pro | Con |
+|---|---|---|
+| **Sequential** (`for ... of` + await) | Output log berurutan, debug mudah, predictable | Lebih lambat untuk N besar |
+| Parallel (`Promise.all`) | Cepat untuk N besar | Output log random, thread pool bisa jenuh |
+
+**Rule of thumb:** Seed kecil (< 100 row) → sequential. Bulk import → parallel + batch.
+
+### 3. Prisma Config Migration Path
+
+- `package.json#prisma` — current (Prisma 5-6), deprecated di Prisma 7
+- `prisma.config.ts` — future-proof, butuh `tsx` runtime walaupun project JS
+- Tidak urgent migrate sekarang; tunggu sampai betul-betul perlu Prisma 7
+
+### 4. Idempotency Sebagai Bentuk Validasi
+
+Re-run seed dan cek 2 hal:
+1. **No error** (terutama unique constraint violation) → upsert work
+2. **Data tidak duplikat** (count tetap sama) → upsert WHERE clause benar
+3. **Bonus: durasi lebih cepat** → client warm, thread pool warm
+
+Pattern ini juga berlaku untuk:
+- Migration script
+- Idempotent API endpoints (mis. PUT, retry-safe POST)
+- Background jobs yang bisa re-trigger
+
+### 5. Standar Prisma Seed Error Handling
+
+```js
+main()
+  .catch((err) => {
+    console.error('[Seed] FAILED:', err);
+    process.exit(1);            // exit code 1 → CI tahu seed gagal
+  })
+  .finally(async () => {
+    await prisma.$disconnect();  // WAJIB: cegah process hang
+  });
+```
+
+**3 hal yang sering dilupakan pemula:**
+- Lupa `process.exit(1)` di catch → CI/CD pipeline tetap "sukses" walaupun seed error
+- Lupa `prisma.$disconnect()` di finally → Node process tidak exit
+- Pakai `try/catch` di main tapi lupa `await` di catch → unhandled rejection
+
+---
+
+## Day 3 - Yang Akan Dikerjakan Berikutnya
+
+### Step Final Closing Phase 1
+
+- [x] Step 1.3.5 selesai
+- [ ] Git commit "feat(seed): add initial users and items seed data + password utility" (Day 3 task user)
+- [ ] `day-3.md` mungkin tidak perlu (Day 3 work udah dimerge ke `day-2.md` ini)
+
+### Phase 2 - Auth & RBAC (Target 1-2 hari)
+
+| Sub-task | Estimasi |
+|---|---|
+| Install `jsonwebtoken` + `express-rate-limit` | 5 menit |
+| Buat `src/utils/jwt.js` (sign + verify) | 20 menit |
+| Buat `src/modules/auth/` (controller + service + router) | 2-3 jam |
+| Endpoint `POST /auth/register` (status BELUM_VERIFIKASI) | 1 jam |
+| Endpoint `POST /auth/login` (return access + refresh JWT) | 1 jam |
+| Endpoint `POST /auth/refresh` | 30 menit |
+| Endpoint `POST /auth/logout` | 20 menit |
+| Endpoint `GET /auth/me` | 20 menit |
+| Endpoint `PATCH /auth/change-password` | 30 menit |
+| Endpoint `POST /auth/forgot-password` (admin-assisted) | 30 menit |
+| Middleware `requireAuth` | 30 menit |
+| Middleware `requireRole(...roles)` | 30 menit |
+| Middleware `requireChangePassword` | 20 menit |
+| Rate limiting di login/register | 20 menit |
+| Manual test pakai seeded users | 1 jam |
+
+### Resource Penting untuk Phase 2
+
+- 3 seeded users (admin, staff, petugas) siap dipakai untuk login test
+- 5 seeded barang siap untuk testing Phase 3 (Master Data)
+- Password utility (Step 1.3.2) tinggal di-import dari `src/utils/password.js`
+- Schema sudah punya `must_change_password` field untuk admin-reset flow
+
+---
+
+## Day 3 - Refleksi Mentor
+
+- **Closure Phase 1 lancar** karena 80% fondasi sudah selesai di Day 2. Day 3 cuma 20 menit eksekusi.
+- **Idempotent seed pattern** wajib dipahami early — bakal dipakai lagi di mock data Phase 4-5 nanti.
+- **Predictable test passwords** boleh, tapi WAJIB dokumentasi DEV-ONLY warning. Auditor KKP akan baca seed.js — pastikan komentar jelas.
+- **Prisma 7 deprecation warning** = sinyal awal untuk plan upgrade di phase 10 (deployment). Tidak urgent sekarang.
+- **Phase 1 total durasi:** Day 1 (~10 jam) + Day 2 (~4 jam) + Day 3 (~30 menit) = **~14.5 jam efektif** untuk full backend foundation + database + seed. Lebih cepat dari estimasi blueprint (1-2 hari = 8-16 jam). Pace OK.
+
+**Mood meter Day 3:** Phase 1 closed dengan rapi. Foundation kokoh. Siap masuk Phase 2 (Auth) yang lebih kompleks (security-sensitive territory).
+
+---
+
+*File ini gabungan catatan Day 2 + closing seed (Step 1.3). Catatan implementasi API Phase 2–4: [`day-3.md`](day-3.md). Phase 5–6 + status project: [`day-4.md`](day-4.md).*

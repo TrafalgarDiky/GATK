@@ -1,0 +1,428 @@
+### =============================================================
+### GATK - Manual Test Auth (Phase 2 - Step 2.1 s/d 2.4)
+### =============================================================
+###
+### Cara pakai:
+###   1. Install extension "REST Client" by Huachao Mao di Cursor/VSCode.
+###   2. Jalankan server di terminal terpisah: cd backend && npm run dev
+###   3. Klik tulisan "Send Request" di atas setiap blok REQUEST.
+###   4. Hasil response muncul di split panel kanan.
+###
+### Variabel di bawah bisa diubah tanpa modifikasi tiap request.
+### Setelah login, copy accessToken ke @accessToken untuk request protected.
+### Setelah [14a], copy refreshToken ke @refreshToken untuk test refresh.
+### =============================================================
+
+@baseUrl = http://localhost:3000/api/v1
+@contentType = application/json
+
+# Paste accessToken dari response login (request [5], [14a], atau [M1])
+@accessToken = paste_access_token_here
+
+# Paste refreshToken dari response login (request [14a])
+@refreshToken = paste_refresh_token_here
+
+# Email untuk test register (unique tiap run kalau perlu, ganti angka belakang)
+@testStaffEmail = staffbaru01@gatk.dev
+@testStaffPassword = Staff12345
+
+# Seed user existing
+@seedAdminEmail = admin@gatk.dev
+@seedAdminPassword = Admin123!
+
+# mustChangePassword flow (Step 2.3.4) -- buat user di DB dulu:
+#   statusAkun=AKTIF, mustChangePassword=true, password=InitPass1
+# Atau jalankan: node test/e2e-must-change-password.js (otomatis)
+@mustChangeEmail = mustchange-dev@gatk.dev
+@mustChangeInitPassword = InitPass1
+@mustChangeNewPassword = NewPass456
+
+### -------------------------------------------------------------
+### [0] Health check (sanity)
+### Expect: 200 OK
+### -------------------------------------------------------------
+GET {{baseUrl}}/health
+
+
+### =============================================================
+### REGISTER
+### =============================================================
+
+### -------------------------------------------------------------
+### [1] Register STAFF baru -- HAPPY PATH
+### Expect: 201 Created
+###   data.role         = STAFF
+###   data.statusAkun   = BELUM_VERIFIKASI
+###   data.passwordHash = tidak ada di response
+### -------------------------------------------------------------
+POST {{baseUrl}}/auth/register
+Content-Type: {{contentType}}
+
+{
+  "nama": "Staff Baru Test",
+  "email": "{{testStaffEmail}}",
+  "password": "{{testStaffPassword}}",
+  "divisi": "HR"
+}
+
+
+### -------------------------------------------------------------
+### [2] Register dengan email yang sama -- DUPLICATE
+### Expect: 409 DUPLICATE_ENTRY
+### -------------------------------------------------------------
+POST {{baseUrl}}/auth/register
+Content-Type: {{contentType}}
+
+{
+  "nama": "Staff Duplicate",
+  "email": "{{testStaffEmail}}",
+  "password": "{{testStaffPassword}}",
+  "divisi": "Finance"
+}
+
+
+### -------------------------------------------------------------
+### [3] Register validasi gagal -- BANYAK ERROR SEKALIGUS
+### Expect: 422 VALIDATION_ERROR
+###   error.details berisi 4 issue (nama, email, password, divisi)
+### -------------------------------------------------------------
+POST {{baseUrl}}/auth/register
+Content-Type: {{contentType}}
+
+{
+  "nama": "AB",
+  "email": "bukan-email",
+  "password": "lemah",
+  "divisi": "Marketing"
+}
+
+
+### -------------------------------------------------------------
+### [4] Register password tidak ada angka
+### Expect: 422 + details: [password: Password harus mengandung angka]
+### -------------------------------------------------------------
+POST {{baseUrl}}/auth/register
+Content-Type: {{contentType}}
+
+{
+  "nama": "Staff Test",
+  "email": "no-digit-{{$timestamp}}@gatk.dev",
+  "password": "TanpaAngkaAja",
+  "divisi": "IT"
+}
+
+
+### =============================================================
+### LOGIN
+### =============================================================
+
+### -------------------------------------------------------------
+### [5] Login admin seed -- HAPPY PATH
+### Expect: 200 OK
+###   data.user.role      = ADMIN
+###   data.user.statusAkun= AKTIF
+###   data.tokens.accessToken, refreshToken (string panjang)
+### -------------------------------------------------------------
+POST {{baseUrl}}/auth/login
+Content-Type: {{contentType}}
+
+{
+  "email": "{{seedAdminEmail}}",
+  "password": "{{seedAdminPassword}}"
+}
+
+
+### -------------------------------------------------------------
+### [6] Login password salah
+### Expect: 401 INVALID_CREDENTIALS
+###   message = "Email atau password salah" (generic, anti enumeration)
+### -------------------------------------------------------------
+POST {{baseUrl}}/auth/login
+Content-Type: {{contentType}}
+
+{
+  "email": "{{seedAdminEmail}}",
+  "password": "salahbanget"
+}
+
+
+### -------------------------------------------------------------
+### [7] Login email tidak terdaftar
+### Expect: 401 INVALID_CREDENTIALS
+###   message = "Email atau password salah" (PESAN SAMA dgn #6)
+### -------------------------------------------------------------
+POST {{baseUrl}}/auth/login
+Content-Type: {{contentType}}
+
+{
+  "email": "tidakada@gatk.dev",
+  "password": "Apaaja123"
+}
+
+
+### -------------------------------------------------------------
+### [8] Login user baru (statusAkun BELUM_VERIFIKASI)
+### Expect: 403 ACCOUNT_NOT_ACTIVE
+###   message = "Akun belum diverifikasi admin"
+###
+### CATATAN: jalankan ini SETELAH request [1] sukses,
+### menggunakan email & password yang sama dgn [1].
+### -------------------------------------------------------------
+POST {{baseUrl}}/auth/login
+Content-Type: {{contentType}}
+
+{
+  "email": "{{testStaffEmail}}",
+  "password": "{{testStaffPassword}}"
+}
+
+
+### -------------------------------------------------------------
+### [9] Login body kosong
+### Expect: 422 VALIDATION_ERROR
+###   error.details count = 2 (email, password missing)
+### -------------------------------------------------------------
+POST {{baseUrl}}/auth/login
+Content-Type: {{contentType}}
+
+{}
+
+
+### =============================================================
+### PHASE 2.3 - PROFILE & CHANGE PASSWORD
+### =============================================================
+### Jalankan [5] login admin dulu, lalu paste accessToken ke @accessToken.
+
+### -------------------------------------------------------------
+### [10] GET /auth/me -- profil user saat ini
+### Expect: 200 OK + data user (tanpa passwordHash)
+### Middleware: authenticate only (permissive)
+### -------------------------------------------------------------
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{accessToken}}
+
+
+### -------------------------------------------------------------
+### [11] POST /auth/change-password -- ganti password
+### Expect: 200 OK + message (TIDAK return token baru)
+### Middleware: authenticate + requireActiveAccount
+### Setelah sukses: login ulang manual dengan password baru
+### -------------------------------------------------------------
+POST {{baseUrl}}/auth/change-password
+Authorization: Bearer {{accessToken}}
+Content-Type: {{contentType}}
+
+{
+  "currentPassword": "{{seedAdminPassword}}",
+  "newPassword": "Admin456!"
+}
+
+
+### -------------------------------------------------------------
+### [12] change-password -- currentPassword salah
+### Expect: 401 INVALID_CREDENTIALS
+### -------------------------------------------------------------
+POST {{baseUrl}}/auth/change-password
+Authorization: Bearer {{accessToken}}
+Content-Type: {{contentType}}
+
+{
+  "currentPassword": "salah-banget",
+  "newPassword": "Admin456!"
+}
+
+
+### -------------------------------------------------------------
+### [13] change-password -- newPassword sama dengan currentPassword
+### Expect: 422 PASSWORD_SAME_AS_OLD
+### -------------------------------------------------------------
+POST {{baseUrl}}/auth/change-password
+Authorization: Bearer {{accessToken}}
+Content-Type: {{contentType}}
+
+{
+  "currentPassword": "{{seedAdminPassword}}",
+  "newPassword": "{{seedAdminPassword}}"
+}
+
+
+### =============================================================
+### PHASE 2.3.4 - mustChangePassword FULL FLOW
+### =============================================================
+### Prasyarat manual:
+###   1. Buat user di Prisma Studio / DB:
+###        email={{mustChangeEmail}}, statusAkun=AKTIF,
+###        mustChangePassword=true, password hash dari InitPass1
+###   2. ATAU jalankan otomatis: node test/e2e-must-change-password.js
+###
+### Urutan test manual (jalan berurutan, copy token setelah [M1]):
+###   [M1] login -> 200 (mustChangePassword=true)
+###   [M2] dev/protected-demo -> 403 PASSWORD_CHANGE_REQUIRED
+###   [M3] /auth/me -> 200 (whitelist)
+###   [M4] /change-password -> 200
+###   [M5] dev/protected-demo (token SAMA) -> 200 (proof re-fetch DB)
+###   [M6] login password baru -> 200
+###   [M7] login password lama -> 401 INVALID_CREDENTIALS
+
+### -------------------------------------------------------------
+### [M1] Login user mustChangePassword=true
+### Expect: 200 OK + data.user.mustChangePassword = true
+### Copy data.tokens.accessToken -> paste ke @accessToken
+### -------------------------------------------------------------
+POST {{baseUrl}}/auth/login
+Content-Type: {{contentType}}
+
+{
+  "email": "{{mustChangeEmail}}",
+  "password": "{{mustChangeInitPassword}}"
+}
+
+
+### -------------------------------------------------------------
+### [M2] Hit protected business demo (DEV ONLY)
+### Expect: 403 PASSWORD_CHANGE_REQUIRED
+### Chain: authenticate -> requireActiveAccount -> requirePasswordFresh -> authorize
+### -------------------------------------------------------------
+GET {{baseUrl}}/dev/protected-demo
+Authorization: Bearer {{accessToken}}
+
+
+### -------------------------------------------------------------
+### [M3] GET /auth/me -- whitelist (tetap boleh)
+### Expect: 200 OK + mustChangePassword=true
+### -------------------------------------------------------------
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{accessToken}}
+
+
+### -------------------------------------------------------------
+### [M4] POST /auth/change-password -- whitelist (tetap boleh)
+### Expect: 200 OK (mustChangePassword di-reset di DB)
+### -------------------------------------------------------------
+POST {{baseUrl}}/auth/change-password
+Authorization: Bearer {{accessToken}}
+Content-Type: {{contentType}}
+
+{
+  "currentPassword": "{{mustChangeInitPassword}}",
+  "newPassword": "{{mustChangeNewPassword}}"
+}
+
+
+### -------------------------------------------------------------
+### [M5] Hit protected demo lagi -- TOKEN SAMA (belum login ulang)
+### Expect: 200 OK (authenticate re-fetch DB -> mustChangePassword=false)
+### -------------------------------------------------------------
+GET {{baseUrl}}/dev/protected-demo
+Authorization: Bearer {{accessToken}}
+
+
+### -------------------------------------------------------------
+### [M6] Login ulang pakai password BARU
+### Expect: 200 OK
+### -------------------------------------------------------------
+POST {{baseUrl}}/auth/login
+Content-Type: {{contentType}}
+
+{
+  "email": "{{mustChangeEmail}}",
+  "password": "{{mustChangeNewPassword}}"
+}
+
+
+### -------------------------------------------------------------
+### [M7] Login pakai password LAMA (sudah expired)
+### Expect: 401 INVALID_CREDENTIALS
+### -------------------------------------------------------------
+POST {{baseUrl}}/auth/login
+Content-Type: {{contentType}}
+
+{
+  "email": "{{mustChangeEmail}}",
+  "password": "{{mustChangeInitPassword}}"
+}
+
+
+### =============================================================
+### PHASE 2.4 - REFRESH TOKEN & LOGOUT (STATELESS JWT)
+### =============================================================
+### Urutan manual (jalan berurutan):
+###   [14a] login admin -> copy accessToken + refreshToken ke variabel atas
+###   [14b] refresh valid -> copy accessToken baru ke @accessToken
+###   [14c] refresh invalid -> 401
+###   [14d] logout happy -> 200
+###   [14e] logout tanpa token -> 401
+###   [14f] refresh-after-logout -> EXPECTED 200 (stateless, BUKAN bug)
+###
+### E2E otomatis: node test/e2e-refresh-logout.js
+
+### -------------------------------------------------------------
+### [14a] Login admin -- salin refreshToken
+### Expect: 200 OK
+### Copy data.tokens.accessToken  -> @accessToken
+### Copy data.tokens.refreshToken -> @refreshToken
+### -------------------------------------------------------------
+POST {{baseUrl}}/auth/login
+Content-Type: {{contentType}}
+
+{
+  "email": "{{seedAdminEmail}}",
+  "password": "{{seedAdminPassword}}"
+}
+
+
+### -------------------------------------------------------------
+### [14b] POST /auth/refresh -- HAPPY PATH
+### Expect: 200 OK + data.accessToken (TANPA refreshToken baru)
+### Copy data.accessToken -> @accessToken (access baru)
+### -------------------------------------------------------------
+POST {{baseUrl}}/auth/refresh
+Content-Type: {{contentType}}
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+
+
+### -------------------------------------------------------------
+### [14c] POST /auth/refresh -- INVALID TOKEN
+### Expect: 401 INVALID_TOKEN
+### -------------------------------------------------------------
+POST {{baseUrl}}/auth/refresh
+Content-Type: {{contentType}}
+
+{
+  "refreshToken": "not-a-valid-jwt"
+}
+
+
+### -------------------------------------------------------------
+### [14d] POST /auth/logout -- HAPPY PATH
+### Expect: 200 OK + message "Logout berhasil."
+### Middleware: authenticate only (mustChangePassword whitelist OK)
+### Client wajib hapus access + refresh dari storage setelah ini.
+### -------------------------------------------------------------
+POST {{baseUrl}}/auth/logout
+Authorization: Bearer {{accessToken}}
+
+
+### -------------------------------------------------------------
+### [14e] POST /auth/logout -- TANPA TOKEN
+### Expect: 401 MISSING_TOKEN
+### -------------------------------------------------------------
+POST {{baseUrl}}/auth/logout
+
+
+### -------------------------------------------------------------
+### [14f] POST /auth/refresh -- SETELAH LOGOUT (STATELESS)
+### Expect: 200 OK + data.accessToken
+### CATATAN DEMO: refresh token MASIH valid setelah logout.
+### Ini expected behavior stateless JWT -- server tidak revoke token.
+### BUKAN bug. Revoke nyata butuh DB blacklist (Phase 2.x+).
+### -------------------------------------------------------------
+POST {{baseUrl}}/auth/refresh
+Content-Type: {{contentType}}
+
+{
+  "refreshToken": "{{refreshToken}}"
+}

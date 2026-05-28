@@ -938,4 +938,4 @@ Ini akan dipakai konsisten di setiap step ke depan.
 
 ---
 
-*File ini dibuat sebagai catatan harian project GATK. Akan dilanjutkan dengan `day-2.md`, `day-3.md`, dst.*
+*File ini dibuat sebagai catatan harian project GATK. Lanjutan: [`day-2.md`](day-2.md) (Phase 1), [`day-3.md`](day-3.md) (Phase 2–4), [`day-4.md`](day-4.md) (Phase 5–6).*

@@ -1,0 +1,361 @@
+/**
+ * src/services/stok.service.js
+ *
+ * Business logic untuk manajemen stok (Phase 3.3).
+ * Controller hanya jadi tukang oper HTTP <-> service.
+ *
+ * Konvensi error:
+ *   - Validasi query/body -> Zod di controller, service ASUMSI input bersih.
+ *   - Operational error   -> throw AppError (ditangkap error-handler.js).
+ *   - DB constraint       -> biarkan Prisma error bubble (P2002/P2003 dst).
+ *
+ * Konvensi mutasi stok:
+ *   - Wajib prisma.$transaction (update barang.stok + insert audit).
+ *   - stok_masuk & log_stok immutable (INSERT only).
+ */
+
+import prisma from '../config/prisma.js';
+import { AppError } from '../utils/app-error.js';
+
+// =============================================================
+// Internal helpers -- response shaping
+// =============================================================
+
+/**
+ * Shape aman record stok_masuk untuk response API.
+ *
+ * @param {import('@prisma/client').StokMasuk} record
+ */
+export function toSafeStokMasuk(record) {
+  if (!record) return null;
+
+  return {
+    id: record.id,
+    barangId: record.barangId,
+    jumlahMasuk: record.jumlahMasuk,
+    sumber: record.sumber,
+    tanggal: record.tanggal,
+    adminId: record.adminId,
+    createdAt: record.createdAt,
+  };
+}
+
+/**
+ * Shape aman record log_stok untuk response API.
+ *
+ * @param {import('@prisma/client').LogStok} record
+ */
+export function toSafeLogStok(record) {
+  if (!record) return null;
+
+  return {
+    id: record.id,
+    barangId: record.barangId,
+    perubahan: record.perubahan,
+    jenis: record.jenis,
+    referensiId: record.referensiId,
+    keterangan: record.keterangan,
+    adminId: record.adminId,
+    createdAt: record.createdAt,
+  };
+}
+
+/**
+ * Meta pagination standar Phase 3.3 (mirror barang).
+ *
+ * @param {{ page: number, limit: number, total: number }} params
+ */
+function buildListMeta({ page, limit, total }) {
+  return {
+    page,
+    limit,
+    total,
+    totalPages: total === 0 ? 0 : Math.ceil(total / limit),
+  };
+}
+
+/**
+ * Build WHERE clause Prisma untuk filter list log stok.
+ *
+ * @param {{
+ *   barangId?: string,
+ *   jenis?: 'RESTOCK' | 'PENYESUAIAN' | 'PERMINTAAN_DISETUJUI',
+ *   from?: Date,
+ *   to?: Date,
+ * }} filters
+ * @returns {import('@prisma/client').Prisma.LogStokWhereInput}
+ */
+function buildLogStokWhere({ barangId, jenis, from, to }) {
+  /** @type {import('@prisma/client').Prisma.LogStokWhereInput} */
+  const where = {};
+
+  if (barangId) where.barangId = barangId;
+  if (jenis) where.jenis = jenis;
+
+  if (from || to) {
+    where.createdAt = {};
+    if (from) where.createdAt.gte = from;
+    if (to) where.createdAt.lte = to;
+  }
+
+  return where;
+}
+
+/**
+ * Build WHERE clause Prisma untuk filter list stok masuk.
+ *
+ * @param {{
+ *   barangId?: string,
+ *   from?: Date,
+ *   to?: Date,
+ * }} filters
+ * @returns {import('@prisma/client').Prisma.StokMasukWhereInput}
+ */
+function buildStokMasukWhere({ barangId, from, to }) {
+  /** @type {import('@prisma/client').Prisma.StokMasukWhereInput} */
+  const where = {};
+
+  if (barangId) where.barangId = barangId;
+
+  if (from || to) {
+    where.tanggal = {};
+    if (from) where.tanggal.gte = from;
+    if (to) where.tanggal.lte = to;
+  }
+
+  return where;
+}
+
+// =============================================================
+// Public API -- Restock (Step 3.3.1)
+// =============================================================
+
+/**
+ * Restock barang: tambah stok + catat stok_masuk + log_stok (1 transaction).
+ *
+ * Flow locked:
+ *   1. validasi barang exists
+ *   2. barang.stok += jumlahMasuk
+ *   3. INSERT stok_masuk
+ *   4. INSERT log_stok (jenis RESTOCK, perubahan positif, referensiId = stokMasuk.id)
+ *
+ * @param {string} adminId - ID admin dari req.user.id (route layer)
+ * @param {{
+ *   barangId: string,
+ *   jumlahMasuk: number,
+ *   sumber: string,
+ *   tanggal: Date,
+ * }} data
+ * @returns {Promise<{
+ *   stokMasuk: NonNullable<ReturnType<typeof toSafeStokMasuk>>,
+ *   barang: { id: string, kodeBarang: string, stok: number },
+ *   logStok: NonNullable<ReturnType<typeof toSafeLogStok>>,
+ * }>}
+ * @throws {AppError} 404 BARANG_NOT_FOUND
+ */
+export async function restockBarang(adminId, data) {
+  return prisma.$transaction(async (tx) => {
+    const barang = await tx.barang.findUnique({
+      where: { id: data.barangId },
+      select: { id: true, kodeBarang: true, stok: true },
+    });
+
+    if (!barang) {
+      throw new AppError('BARANG_NOT_FOUND', 'Barang tidak ditemukan', 404);
+    }
+
+    const stokBaru = barang.stok + data.jumlahMasuk;
+
+    const updatedBarang = await tx.barang.update({
+      where: { id: data.barangId },
+      data: { stok: stokBaru },
+      select: { id: true, kodeBarang: true, stok: true },
+    });
+
+    const stokMasuk = await tx.stokMasuk.create({
+      data: {
+        barangId: data.barangId,
+        jumlahMasuk: data.jumlahMasuk,
+        sumber: data.sumber,
+        tanggal: data.tanggal,
+        adminId,
+      },
+    });
+
+    const logStok = await tx.logStok.create({
+      data: {
+        barangId: data.barangId,
+        perubahan: data.jumlahMasuk,
+        jenis: 'RESTOCK',
+        referensiId: stokMasuk.id,
+        adminId,
+      },
+    });
+
+    return {
+      stokMasuk: toSafeStokMasuk(stokMasuk),
+      barang: {
+        id: updatedBarang.id,
+        kodeBarang: updatedBarang.kodeBarang,
+        stok: updatedBarang.stok,
+      },
+      logStok: toSafeLogStok(logStok),
+    };
+  });
+}
+
+// =============================================================
+// Public API -- Penyesuaian (Step 3.3.3)
+// =============================================================
+
+/**
+ * Penyesuaian stok manual: update barang.stok + catat log_stok (1 transaction).
+ *
+ * Flow locked:
+ *   1. validasi barang exists
+ *   2. re-check barang.stok + perubahan >= 0
+ *   3. barang.stok += perubahan
+ *   4. INSERT log_stok (jenis PENYESUAIAN, referensiId null)
+ *
+ * @param {string} adminId - ID admin dari req.user.id (route layer)
+ * @param {{
+ *   barangId: string,
+ *   perubahan: number,
+ *   keterangan: string,
+ * }} data
+ * @returns {Promise<{
+ *   barang: { id: string, kodeBarang: string, stok: number },
+ *   logStok: NonNullable<ReturnType<typeof toSafeLogStok>>,
+ * }>}
+ * @throws {AppError} 404 BARANG_NOT_FOUND
+ * @throws {AppError} 409 INSUFFICIENT_STOCK
+ */
+export async function penyesuaianStok(adminId, data) {
+  return prisma.$transaction(async (tx) => {
+    const barang = await tx.barang.findUnique({
+      where: { id: data.barangId },
+      select: { id: true, kodeBarang: true, stok: true },
+    });
+
+    if (!barang) {
+      throw new AppError('BARANG_NOT_FOUND', 'Barang tidak ditemukan', 404);
+    }
+
+    const stokBaru = barang.stok + data.perubahan;
+    if (stokBaru < 0) {
+      throw new AppError(
+        'INSUFFICIENT_STOCK',
+        'Stok tidak cukup untuk penyesuaian ini',
+        409,
+      );
+    }
+
+    const updatedBarang = await tx.barang.update({
+      where: { id: data.barangId },
+      data: { stok: stokBaru },
+      select: { id: true, kodeBarang: true, stok: true },
+    });
+
+    const logStok = await tx.logStok.create({
+      data: {
+        barangId: data.barangId,
+        perubahan: data.perubahan,
+        jenis: 'PENYESUAIAN',
+        keterangan: data.keterangan,
+        adminId,
+      },
+    });
+
+    return {
+      barang: {
+        id: updatedBarang.id,
+        kodeBarang: updatedBarang.kodeBarang,
+        stok: updatedBarang.stok,
+      },
+      logStok: toSafeLogStok(logStok),
+    };
+  });
+}
+
+// =============================================================
+// Public API -- Read Log (Step 3.3.5)
+// =============================================================
+
+/**
+ * List log stok dengan pagination dan filter.
+ * Sort: createdAt DESC (perubahan terbaru di atas).
+ *
+ * @param {{
+ *   page: number,
+ *   limit: number,
+ *   barangId?: string,
+ *   jenis?: 'RESTOCK' | 'PENYESUAIAN' | 'PERMINTAAN_DISETUJUI',
+ *   from?: Date,
+ *   to?: Date,
+ * }} query
+ * @returns {Promise<{
+ *   data: NonNullable<ReturnType<typeof toSafeLogStok>>[],
+ *   meta: { page: number, limit: number, total: number, totalPages: number },
+ * }>}
+ */
+export async function listStokLog(query) {
+  const { page, limit, barangId, jenis, from, to } = query;
+  const where = buildLogStokWhere({ barangId, jenis, from, to });
+  const skip = (page - 1) * limit;
+
+  const [total, rows] = await Promise.all([
+    prisma.logStok.count({ where }),
+    prisma.logStok.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      skip,
+      take: limit,
+    }),
+  ]);
+
+  return {
+    data: rows.map((row) => toSafeLogStok(row)),
+    meta: buildListMeta({ page, limit, total }),
+  };
+}
+
+// =============================================================
+// Public API -- Read Stok Masuk (Step 3.3.7)
+// =============================================================
+
+/**
+ * List riwayat restock (stok_masuk) dengan pagination dan filter.
+ * Sort: tanggal DESC, createdAt DESC (restock terbaru di atas).
+ *
+ * @param {{
+ *   page: number,
+ *   limit: number,
+ *   barangId?: string,
+ *   from?: Date,
+ *   to?: Date,
+ * }} query
+ * @returns {Promise<{
+ *   data: NonNullable<ReturnType<typeof toSafeStokMasuk>>[],
+ *   meta: { page: number, limit: number, total: number, totalPages: number },
+ * }>}
+ */
+export async function listStokMasuk(query) {
+  const { page, limit, barangId, from, to } = query;
+  const where = buildStokMasukWhere({ barangId, from, to });
+  const skip = (page - 1) * limit;
+
+  const [total, rows] = await Promise.all([
+    prisma.stokMasuk.count({ where }),
+    prisma.stokMasuk.findMany({
+      where,
+      orderBy: [{ tanggal: 'desc' }, { createdAt: 'desc' }],
+      skip,
+      take: limit,
+    }),
+  ]);
+
+  return {
+    data: rows.map((row) => toSafeStokMasuk(row)),
+    meta: buildListMeta({ page, limit, total }),
+  };
+}

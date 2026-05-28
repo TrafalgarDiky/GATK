@@ -1,0 +1,199 @@
+### =============================================================
+### GATK - Manual Test API Samples (Phase 3-6)
+### =============================================================
+###
+### Cara pakai:
+###   1. Extension "REST Client" di Cursor/VSCode
+###   2. Terminal terpisah: cd backend && npm run dev
+###   3. Jalankan [0] health, lalu [1] login sesuai role
+###   4. Copy accessToken -> paste ke @accessToken
+###   5. Send request lainnya
+###
+### File auth lengkap: test/auth.http
+### Tutorial: docs/tutorial-test-api.md
+### =============================================================
+
+@baseUrl = http://localhost:3000/api/v1
+@contentType = application/json
+
+@accessToken = paste_access_token_here
+
+# --- Seed credentials ---
+@adminEmail = admin@gatk.dev
+@adminPassword = Admin123!
+@staffEmail = staff@gatk.dev
+@staffPassword = Staff123!
+@petugasEmail = petugas@gatk.dev
+@petugasPassword = Petugas123!
+
+### [0] Health
+GET {{baseUrl}}/health
+
+
+### =============================================================
+### LOGIN (pilih satu role, copy token)
+### =============================================================
+
+### [1a] Login ADMIN
+POST {{baseUrl}}/auth/login
+Content-Type: {{contentType}}
+
+{
+  "email": "{{adminEmail}}",
+  "password": "{{adminPassword}}"
+}
+
+### [1b] Login STAFF
+# POST {{baseUrl}}/auth/login
+# Content-Type: {{contentType}}
+#
+# {
+#   "email": "{{staffEmail}}",
+#   "password": "{{staffPassword}}"
+# }
+
+### [1c] Login PETUGAS
+# POST {{baseUrl}}/auth/login
+# Content-Type: {{contentType}}
+#
+# {
+#   "email": "{{petugasEmail}}",
+#   "password": "{{petugasPassword}}"
+# }
+
+
+### =============================================================
+### DASHBOARD (Phase 6)
+### =============================================================
+
+### [D1] Dashboard ADMIN
+GET {{baseUrl}}/dashboard/admin
+Authorization: Bearer {{accessToken}}
+
+### [D2] Dashboard STAFF (login staff dulu)
+# GET {{baseUrl}}/dashboard/staff
+# Authorization: Bearer {{accessToken}}
+
+### [D3] Dashboard PETUGAS (login petugas dulu)
+# GET {{baseUrl}}/dashboard/petugas
+# Authorization: Bearer {{accessToken}}
+
+
+### =============================================================
+### LAPORAN (Phase 6 - ADMIN)
+### =============================================================
+
+### [L1] Laporan pengeluaran (default bulan UTC)
+GET {{baseUrl}}/laporan/pengeluaran
+Authorization: Bearer {{accessToken}}
+
+### [L2] Laporan pengeluaran + periode
+GET {{baseUrl}}/laporan/pengeluaran?from=2026-05-01&to=2026-05-31
+Authorization: Bearer {{accessToken}}
+
+### [L3] Laporan posisi stok (snapshot)
+GET {{baseUrl}}/laporan/stok
+Authorization: Bearer {{accessToken}}
+
+### [L4] Laporan stok + search
+GET {{baseUrl}}/laporan/stok?search=ATK-001
+Authorization: Bearer {{accessToken}}
+
+### [L5] Laporan mutasi stok
+GET {{baseUrl}}/laporan/stok/mutasi
+Authorization: Bearer {{accessToken}}
+
+### [L6] Invalid range (expect 422)
+# GET {{baseUrl}}/laporan/pengeluaran?from=2026-06-01&to=2026-01-01
+# Authorization: Bearer {{accessToken}}
+
+
+### =============================================================
+### BARANG (sample)
+### =============================================================
+
+### [B1] List barang
+GET {{baseUrl}}/barang?page=1&limit=10
+Authorization: Bearer {{accessToken}}
+
+### [B2] Low stock (ADMIN)
+GET {{baseUrl}}/barang/low-stock
+Authorization: Bearer {{accessToken}}
+
+
+### =============================================================
+### PERMINTAAN (sample - STAFF create, ADMIN approve)
+### =============================================================
+
+### [P1] List permintaan
+GET {{baseUrl}}/permintaan?page=1&limit=10
+Authorization: Bearer {{accessToken}}
+
+### [P2] Create permintaan (STAFF - ganti barangId dari GET /barang)
+# POST {{baseUrl}}/permintaan
+# Authorization: Bearer {{accessToken}}
+# Content-Type: {{contentType}}
+#
+# {
+#   "items": [
+#     { "barangId": "paste_barang_id", "jumlahDiminta": 2 }
+#   ]
+# }
+
+### [P3] Lock permintaan (ADMIN)
+# POST {{baseUrl}}/permintaan/paste_permintaan_id/lock
+# Authorization: Bearer {{accessToken}}
+
+### [P4] Approve (ADMIN)
+# POST {{baseUrl}}/permintaan/paste_permintaan_id/approve
+# Authorization: Bearer {{accessToken}}
+
+
+### =============================================================
+### TUGAS (sample - PETUGAS)
+### =============================================================
+
+### [T1] Tugas available
+GET {{baseUrl}}/tugas/available
+Authorization: Bearer {{accessToken}}
+
+### [T2] Tugas saya (PETUGAS)
+# GET {{baseUrl}}/tugas/me
+# Authorization: Bearer {{accessToken}}
+
+### [T3] Monitoring (ADMIN)
+# GET {{baseUrl}}/tugas/monitoring
+# Authorization: Bearer {{accessToken}}
+
+### [T4] Take tugas
+# POST {{baseUrl}}/tugas/paste_tugas_id/take
+# Authorization: Bearer {{accessToken}}
+
+### [T5] Start deliver
+# POST {{baseUrl}}/tugas/paste_tugas_id/start-deliver
+# Authorization: Bearer {{accessToken}}
+
+### [T6] Complete
+# POST {{baseUrl}}/tugas/paste_tugas_id/complete
+# Authorization: Bearer {{accessToken}}
+
+
+### =============================================================
+### STOK (sample - ADMIN)
+### =============================================================
+
+### [S1] Log stok
+GET {{baseUrl}}/stok/log?page=1&limit=10
+Authorization: Bearer {{accessToken}}
+
+### [S2] Restock
+# POST {{baseUrl}}/stok/masuk
+# Authorization: Bearer {{accessToken}}
+# Content-Type: {{contentType}}
+#
+# {
+#   "barangId": "paste_barang_id",
+#   "jumlahMasuk": 10,
+#   "sumber": "Pembelian manual test",
+#   "tanggal": "2026-05-28T00:00:00.000Z"
+# }
