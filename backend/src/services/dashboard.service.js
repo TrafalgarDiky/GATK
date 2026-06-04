@@ -99,6 +99,7 @@ export async function getAdminDashboard() {
     pendingCount,
     movementGroups,
     completedCount,
+    weeklyFlowLogs,
   ] = await Promise.all([
     prisma.barang.aggregate({
       _count: { _all: true },
@@ -128,7 +129,27 @@ export async function getAdminDashboard() {
         },
       },
     }),
+    // Fetch raw log entries for sparkline (units out per day, last 7 days)
+    prisma.logStok.findMany({
+      where: {
+        createdAt: { gte: window.fromDate, lte: window.toDate },
+      },
+      select: { perubahan: true, createdAt: true },
+    }),
   ]);
+
+  // Build 7-bucket sparkline: bucket[0] = oldest day, bucket[6] = today
+  const weeklyFlow = Array(7).fill(0);
+  const nowMs = Date.now();
+  for (const log of weeklyFlowLogs) {
+    const daysAgo = Math.floor((nowMs - new Date(log.createdAt).getTime()) / 86_400_000);
+    if (daysAgo >= 0 && daysAgo < 7) {
+      weeklyFlow[6 - daysAgo] += Math.abs(log.perubahan);
+    }
+  }
+
+  const byJenis = mapStockMovementByJenis(movementGroups);
+  const totalUnitsOut = Math.abs(byJenis.PERMINTAAN_DISETUJUI?.totalChange ?? 0);
 
   return {
     inventory: {
@@ -143,7 +164,9 @@ export async function getAdminDashboard() {
       windowDays: window.windowDays,
       from: window.from,
       to: window.to,
-      byJenis: mapStockMovementByJenis(movementGroups),
+      byJenis,
+      weeklyFlow,
+      totalUnitsOut,
     },
     delivery: {
       completedCount,
@@ -220,6 +243,7 @@ export async function getStaffDashboard(pemintaId) {
         statusAdmin: true,
         createdAt: true,
         _count: { select: { items: true } },
+        items: { select: { jumlahDiminta: true } },
       },
     }),
   ]);
@@ -232,6 +256,7 @@ export async function getStaffDashboard(pemintaId) {
       statusAdmin: row.statusAdmin,
       createdAt: row.createdAt.toISOString(),
       jumlahItem: row._count.items,
+      totalUnit: row.items.reduce((sum, item) => sum + item.jumlahDiminta, 0),
     })),
   };
 }

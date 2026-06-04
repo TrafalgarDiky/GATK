@@ -115,6 +115,12 @@ export const listStokLogSchema = z
       .max(LIST_STOK_LOG_MAX_LIMIT, `limit maksimal ${LIST_STOK_LOG_MAX_LIMIT}`)
       .default(LIST_STOK_LOG_DEFAULT_LIMIT),
 
+    search: z
+      .string()
+      .trim()
+      .optional()
+      .transform((value) => (value === '' ? undefined : value)),
+
     barangId: z
       .string()
       .trim()

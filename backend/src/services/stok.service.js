@@ -52,10 +52,14 @@ export function toSafeLogStok(record) {
     id: record.id,
     barangId: record.barangId,
     perubahan: record.perubahan,
+    stokSesudah: record.stokSesudah ?? null,
     jenis: record.jenis,
     referensiId: record.referensiId,
     keterangan: record.keterangan,
     adminId: record.adminId,
+    // Relations (populated when listStokLog includes them)
+    barang: record.barang ?? null,
+    admin: record.admin ?? null,
     createdAt: record.createdAt,
   };
 }
@@ -85,12 +89,21 @@ function buildListMeta({ page, limit, total }) {
  * }} filters
  * @returns {import('@prisma/client').Prisma.LogStokWhereInput}
  */
-function buildLogStokWhere({ barangId, jenis, from, to }) {
+function buildLogStokWhere({ barangId, jenis, search, from, to }) {
   /** @type {import('@prisma/client').Prisma.LogStokWhereInput} */
   const where = {};
 
   if (barangId) where.barangId = barangId;
   if (jenis) where.jenis = jenis;
+
+  if (search) {
+    where.OR = [
+      { barang: { kodeBarang: { contains: search, mode: 'insensitive' } } },
+      { barang: { namaBarang: { contains: search, mode: 'insensitive' } } },
+      { referensiId: { contains: search, mode: 'insensitive' } },
+      { keterangan:  { contains: search, mode: 'insensitive' } },
+    ];
+  }
 
   if (from || to) {
     where.createdAt = {};
@@ -186,6 +199,7 @@ export async function restockBarang(adminId, data) {
       data: {
         barangId: data.barangId,
         perubahan: data.jumlahMasuk,
+        stokSesudah: stokBaru,
         jenis: 'RESTOCK',
         referensiId: stokMasuk.id,
         adminId,
@@ -260,10 +274,17 @@ export async function penyesuaianStok(adminId, data) {
       data: {
         barangId: data.barangId,
         perubahan: data.perubahan,
+        stokSesudah: stokBaru,
         jenis: 'PENYESUAIAN',
         keterangan: data.keterangan,
         adminId,
       },
+    });
+
+    // Self-reference: referensiId = logStok.id agar kolom REFERENSI tidak kosong
+    await tx.logStok.update({
+      where: { id: logStok.id },
+      data: { referensiId: logStok.id },
     });
 
     return {
@@ -272,7 +293,7 @@ export async function penyesuaianStok(adminId, data) {
         kodeBarang: updatedBarang.kodeBarang,
         stok: updatedBarang.stok,
       },
-      logStok: toSafeLogStok(logStok),
+      logStok: toSafeLogStok({ ...logStok, referensiId: logStok.id }),
     };
   });
 }
@@ -299,8 +320,8 @@ export async function penyesuaianStok(adminId, data) {
  * }>}
  */
 export async function listStokLog(query) {
-  const { page, limit, barangId, jenis, from, to } = query;
-  const where = buildLogStokWhere({ barangId, jenis, from, to });
+  const { page, limit, barangId, jenis, search, from, to } = query;
+  const where = buildLogStokWhere({ barangId, jenis, search, from, to });
   const skip = (page - 1) * limit;
 
   const [total, rows] = await Promise.all([
@@ -310,6 +331,10 @@ export async function listStokLog(query) {
       orderBy: { createdAt: 'desc' },
       skip,
       take: limit,
+      include: {
+        barang: { select: { kodeBarang: true, namaBarang: true } },
+        admin:  { select: { nama: true } },
+      },
     }),
   ]);
 

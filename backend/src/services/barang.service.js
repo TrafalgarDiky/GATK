@@ -96,6 +96,7 @@ export function toSafeBarang(barang) {
     id: barang.id,
     kodeBarang: barang.kodeBarang,
     namaBarang: barang.namaBarang,
+    kategori: barang.kategori,
     deskripsi: barang.deskripsi,
     satuan: barang.satuan,
     stok: barang.stok,
@@ -312,6 +313,7 @@ export async function createBarang(data) {
     data: {
       kodeBarang: data.kodeBarang,
       namaBarang: data.namaBarang,
+      kategori: data.kategori ?? null,
       deskripsi: data.deskripsi ?? null,
       satuan: data.satuan,
       stok: data.stok,
@@ -348,6 +350,7 @@ export async function updateBarang(id, data) {
   /** @type {import('@prisma/client').Prisma.BarangUpdateInput} */
   const updatePayload = {};
   if (data.namaBarang !== undefined) updatePayload.namaBarang = data.namaBarang;
+  if (data.kategori !== undefined) updatePayload.kategori = data.kategori ?? null;
   if (data.deskripsi !== undefined) updatePayload.deskripsi = data.deskripsi ?? null;
   if (data.satuan !== undefined) updatePayload.satuan = data.satuan;
   if (data.stokMinimum !== undefined) updatePayload.stokMinimum = data.stokMinimum;

@@ -25,7 +25,7 @@ import { z } from 'zod';
  * Kalau nanti pindah ke master data di DB, ubah di sini saja.
  * Dipakai juga di service layer / komponen lain via import.
  */
-export const DIVISI_VALUES = ['HR', 'Finance', 'GA', 'IT'];
+export const DIVISI_VALUES = ['HR', 'Finance', 'GA', 'IT', 'Marketing', 'Accounting', 'Legal', 'Lainnya'];
 
 // =============================================================
 // Register Schema -- POST /api/v1/auth/register

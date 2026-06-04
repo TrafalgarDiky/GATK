@@ -13,6 +13,7 @@ import {
   getUserById as getUserByIdService,
   verifyUser as verifyUserService,
   rejectUser as rejectUserService,
+  deactivateUser as deactivateUserService,
   createUser as createUserService,
   updateUser as updateUserService,
   deleteUser as deleteUserService,
@@ -127,6 +128,23 @@ export const rejectUser = asyncHandler(async (req, res) => {
     status: 200,
     data: user,
     message: 'User berhasil ditolak.',
+  });
+});
+
+/**
+ * POST /api/v1/users/:id/deactivate
+ *
+ * - Sukses: 200 OK + user safe (statusAkun DITOLAK)
+ * - 404 USER_NOT_FOUND : id tidak ada
+ * - 422 INVALID_STATUS_TRANSITION : bukan AKTIF
+ */
+export const deactivateUser = asyncHandler(async (req, res) => {
+  const user = await deactivateUserService(req.params.id);
+
+  return sendSuccess(res, {
+    status: 200,
+    data: user,
+    message: 'User berhasil dinonaktifkan.',
   });
 });
 

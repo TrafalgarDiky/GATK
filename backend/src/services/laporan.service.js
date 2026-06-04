@@ -153,6 +153,7 @@ export async function getLaporanPengeluaran(period) {
       kodeBarang: true,
       namaBarang: true,
       satuan: true,
+      kategori: true,
     },
   });
 
@@ -166,6 +167,7 @@ export async function getLaporanPengeluaran(period) {
       kodeBarang: barang?.kodeBarang ?? '',
       namaBarang: barang?.namaBarang ?? '',
       satuan: barang?.satuan ?? '',
+      kategori: barang?.kategori ?? null,
       totalKeluar: row.totalKeluar,
     };
   });
@@ -218,6 +220,7 @@ export async function getLaporanStokSnapshot(query = {}) {
       kodeBarang: true,
       namaBarang: true,
       satuan: true,
+      kategori: true,
       stok: true,
       stokMinimum: true,
     },
@@ -229,6 +232,7 @@ export async function getLaporanStokSnapshot(query = {}) {
     kodeBarang: row.kodeBarang,
     namaBarang: row.namaBarang,
     satuan: row.satuan,
+    kategori: row.kategori ?? null,
     stok: row.stok,
     stokMinimum: row.stokMinimum,
     isLowStock: row.stok <= row.stokMinimum,

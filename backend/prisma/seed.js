@@ -64,11 +64,11 @@ const USERS_SEED = [
  * stokMinimum dipakai untuk low-stock warning (cek <= stokMinimum di dashboard).
  */
 const BARANG_SEED = [
-  { kodeBarang: 'ATK-001', namaBarang: 'Pulpen Standard',   satuan: 'pcs', stok: 100, stokMinimum: 20 },
-  { kodeBarang: 'ATK-002', namaBarang: 'Kertas A4',          satuan: 'rim', stok: 50,  stokMinimum: 10 },
-  { kodeBarang: 'ATK-003', namaBarang: 'Stapler',            satuan: 'pcs', stok: 15,  stokMinimum: 5  },
-  { kodeBarang: 'ATK-004', namaBarang: 'Pensil 2B',          satuan: 'pcs', stok: 80,  stokMinimum: 15 },
-  { kodeBarang: 'ATK-005', namaBarang: 'Spidol Whiteboard',  satuan: 'pcs', stok: 25,  stokMinimum: 5  },
+  { kodeBarang: 'ATK-001', namaBarang: 'Pulpen Standard',   kategori: 'Alat Tulis', satuan: 'pcs', stok: 100, stokMinimum: 20 },
+  { kodeBarang: 'ATK-002', namaBarang: 'Kertas A4 80gsm',   kategori: 'Kertas',     satuan: 'rim', stok: 50,  stokMinimum: 10 },
+  { kodeBarang: 'ATK-003', namaBarang: 'Stapler Joyko',     kategori: 'Perkakas',   satuan: 'pcs', stok: 15,  stokMinimum: 5  },
+  { kodeBarang: 'ATK-004', namaBarang: 'Pensil 2B',         kategori: 'Alat Tulis', satuan: 'pcs', stok: 80,  stokMinimum: 15 },
+  { kodeBarang: 'ATK-005', namaBarang: 'Spidol Whiteboard', kategori: 'Alat Tulis', satuan: 'pcs', stok: 25,  stokMinimum: 5  },
 ];
 
 // =============================================================
@@ -118,6 +118,7 @@ async function seedBarang() {
       where: { kodeBarang: barangData.kodeBarang },
       update: {
         namaBarang: barangData.namaBarang,
+        kategori: barangData.kategori,
         satuan: barangData.satuan,
         stok: barangData.stok,
         stokMinimum: barangData.stokMinimum,

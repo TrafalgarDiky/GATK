@@ -1,3 +1,4 @@
+import path from 'node:path';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -31,6 +32,14 @@ export function createApp() {
   // Parse request body JSON dan form, max 5mb
   app.use(express.json({ limit: '5mb' }));
   app.use(express.urlencoded({ extended: true, limit: '5mb' }));
+
+  // Serve uploaded files (gambar barang).
+  // Cross-Origin-Resource-Policy diset cross-origin agar frontend (port 5173)
+  // bisa memuat gambar dari backend (port 3000) — Helmet default-nya same-origin.
+  app.use('/uploads', (_req, res, next) => {
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    next();
+  }, express.static(path.join(process.cwd(), 'uploads')));
 
   // Semua endpoint di bawah /api/v1
   app.use('/api/v1', apiRouter);

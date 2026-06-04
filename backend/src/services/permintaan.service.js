@@ -100,11 +100,15 @@ export function toSafePemintaSummary(peminta) {
  * @param {import('@prisma/client').Permintaan} record
  * @param {Pick<import('@prisma/client').User, 'id' | 'nama' | 'divisi'> | null} [peminta]
  */
-export function toSafePermintaanListItem(record, peminta = null) {
+export function toSafePermintaanListItem(record, peminta = null, itemCount = null) {
   const safe = toSafePermintaan(record);
 
   if (peminta) {
     safe.peminta = toSafePemintaSummary(peminta);
+  }
+
+  if (itemCount !== null) {
+    safe.itemCount = itemCount;
   }
 
   return safe;
@@ -486,14 +490,15 @@ export async function listPermintaan(query, scope) {
         peminta: {
           select: { id: true, nama: true, divisi: true },
         },
+        _count: { select: { items: true } },
       },
     }),
   ]);
 
   return {
     items: rows.map((row) => {
-      const { peminta, ...permintaan } = row;
-      return toSafePermintaanListItem(permintaan, peminta);
+      const { peminta, _count, ...permintaan } = row;
+      return toSafePermintaanListItem(permintaan, peminta, _count?.items ?? null);
     }),
     meta: buildListMeta({ page, limit, total }),
   };
@@ -740,6 +745,7 @@ export async function approvePermintaan(permintaanId, adminId) {
         data: {
           barangId: item.barangId,
           perubahan: -item.jumlahDiminta,
+          stokSesudah: barang.stok - item.jumlahDiminta,
           jenis: 'PERMINTAAN_DISETUJUI',
           referensiId: permintaan.id,
           keterangan: `Permintaan ${permintaan.kodePermintaan} disetujui`,

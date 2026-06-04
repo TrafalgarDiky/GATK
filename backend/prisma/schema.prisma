@@ -118,6 +118,7 @@ model Barang {
   id          String   @id @default(cuid()) @map("id_barang")
   kodeBarang  String   @unique @map("kode_barang")
   namaBarang  String   @map("nama_barang")
+  kategori    String?  // Alat Tulis / Kertas / Perkakas / Lainnya
   deskripsi   String?
   satuan      String // pcs / box / rim / pak
   stok        Int      @default(0)
@@ -284,11 +285,12 @@ model StokMasuk {
 model LogStok {
   id          String       @id @default(cuid()) @map("id_log_stok")
   barangId    String       @map("barang_id")
-  perubahan   Int // signed: + masuk, - keluar
-  jenis       JenisLogStok
-  referensiId String?      @map("referensi_id") // poly-reference (lihat doc comment)
-  keterangan  String? // detail/catatan tambahan
-  adminId     String       @map("admin_id") // user yg trigger (admin/petugas/system)
+  perubahan    Int // signed: + masuk, - keluar
+  stokSesudah  Int?         @map("stok_sesudah") // stok barang setelah perubahan ini
+  jenis        JenisLogStok
+  referensiId  String?      @map("referensi_id") // poly-reference (lihat doc comment)
+  keterangan   String? // detail/catatan tambahan
+  adminId      String       @map("admin_id") // user yg trigger (admin/petugas/system)
   createdAt   DateTime     @default(now()) @map("created_at")
 
   barang Barang @relation(fields: [barangId], references: [id], onDelete: Restrict)

@@ -231,6 +231,34 @@ export async function rejectUser(id) {
   return toSafeUser(updated);
 }
 
+/**
+ * Nonaktifkan user aktif (AKTIF -> DITOLAK).
+ *
+ * @param {string} id
+ */
+export async function deactivateUser(id) {
+  const user = await prisma.user.findUnique({ where: { id } });
+
+  if (!user) {
+    throw new AppError('USER_NOT_FOUND', 'User tidak ditemukan', 404);
+  }
+
+  if (user.statusAkun !== 'AKTIF') {
+    throw new AppError(
+      'INVALID_STATUS_TRANSITION',
+      'User hanya bisa dinonaktifkan jika status AKTIF',
+      422,
+    );
+  }
+
+  const updated = await prisma.user.update({
+    where: { id },
+    data: { statusAkun: 'DITOLAK' },
+  });
+
+  return toSafeUser(updated);
+}
+
 // =============================================================
 // Public API -- Admin Create (Step 3.2.3)
 // =============================================================

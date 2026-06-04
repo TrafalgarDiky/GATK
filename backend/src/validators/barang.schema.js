@@ -16,7 +16,7 @@ import { z } from 'zod';
 
 export const LIST_BARANG_DEFAULT_PAGE = 1;
 export const LIST_BARANG_DEFAULT_LIMIT = 10;
-export const LIST_BARANG_MAX_LIMIT = 50;
+export const LIST_BARANG_MAX_LIMIT = 200;
 
 // =============================================================
 // List Barang Schema -- GET /api/v1/barang (query params)
@@ -87,6 +87,13 @@ export const createBarangSchema = z.object({
     .min(3, 'Nama barang minimal 3 karakter')
     .max(100, 'Nama barang maksimal 100 karakter'),
 
+  kategori: z
+    .string()
+    .trim()
+    .max(50, 'Kategori maksimal 50 karakter')
+    .optional()
+    .transform((value) => (value === '' ? undefined : value)),
+
   deskripsi: z
     .string()
     .trim()
@@ -133,6 +140,13 @@ export const updateBarangSchema = z
       .max(100, 'Nama barang maksimal 100 karakter')
       .optional(),
 
+    kategori: z
+      .string()
+      .trim()
+      .max(50, 'Kategori maksimal 50 karakter')
+      .optional()
+      .transform((value) => (value === '' ? undefined : value)),
+
     deskripsi: z
       .string()
       .trim()
@@ -156,6 +170,7 @@ export const updateBarangSchema = z
   .refine(
     (data) =>
       data.namaBarang !== undefined ||
+      data.kategori !== undefined ||
       data.deskripsi !== undefined ||
       data.satuan !== undefined ||
       data.stokMinimum !== undefined,

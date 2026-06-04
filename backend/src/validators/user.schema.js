@@ -98,7 +98,7 @@ export const createUserSchema = z.object({
     .max(254, 'Email terlalu panjang'),
 
   divisi: z.enum(DIVISI_VALUES, {
-    message: 'Divisi harus salah satu dari: HR, Finance, GA, IT',
+    message: 'Divisi harus salah satu dari: HR, Finance, GA, IT, Marketing, Accounting, Legal, Lainnya',
   }),
 
   role: z.enum(CREATE_ROLE_VALUES, {
@@ -128,7 +128,7 @@ export const updateUserSchema = z
 
     divisi: z
       .enum(DIVISI_VALUES, {
-        message: 'Divisi harus salah satu dari: HR, Finance, GA, IT',
+        message: 'Divisi harus salah satu dari: HR, Finance, GA, IT, Marketing, Accounting, Legal, Lainnya',
       })
       .optional(),
 
