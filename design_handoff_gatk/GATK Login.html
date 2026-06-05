@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GATK — Masuk / Daftar</title>
+  <link rel="stylesheet" href="assets/app.css">
+  <style>
+    body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 28px;
+      background:
+        radial-gradient(760px 520px at 12% 0%, rgba(37,99,235,.20), transparent 60%),
+        radial-gradient(760px 560px at 100% 100%, rgba(79,125,243,.14), transparent 55%),
+        #0e1421; }
+
+    .auth { position: relative; width: 920px; max-width: 100%; min-height: 600px;
+      background: var(--surface); border-radius: 24px; overflow: hidden;
+      box-shadow: 0 40px 90px -30px rgba(14,23,38,.45), 0 8px 24px rgba(14,23,38,.08); }
+
+    /* form halves */
+    .form-box { position: absolute; top: 0; height: 100%; width: 50%; display: flex; align-items: center;
+      justify-content: center; padding: 0 56px; transition: transform .65s cubic-bezier(.65,0,.35,1), opacity .55s ease; }
+    .form-box form { width: 100%; max-width: 330px; }
+    .login  { left: 0; z-index: 2; }
+    .register { left: 0; z-index: 1; opacity: 0; }
+    .auth.active .login    { transform: translateX(100%); opacity: 0; z-index: 1; }
+    .auth.active .register { transform: translateX(100%); opacity: 1; z-index: 5; }
+
+    .form-box h1 { font-size: 25px; font-weight: 800; letter-spacing: -.02em; margin: 0 0 4px; }
+    .form-box .sub { color: var(--muted); font-size: 13.5px; margin: 0 0 24px; }
+    .form-box .field { margin-bottom: 14px; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 18px; }
+    .chk { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); cursor: pointer; }
+    .chk input { width: 15px; height: 15px; accent-color: var(--accent); }
+    .mini-switch { display: none; margin-top: 18px; text-align: center; font-size: 13px; color: var(--muted); }
+    .mini-switch a { color: var(--accent); font-weight: 700; cursor: pointer; }
+
+    /* role + divisi compact */
+    .role-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 7px; }
+    .role-opt { position: relative; }
+    .role-opt input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+    .role-opt span { display: flex; align-items: center; justify-content: center; height: 40px;
+      border: 1px solid var(--line); border-radius: 9px; font-size: 12.5px; font-weight: 600; color: var(--ink-2);
+      background: var(--surface); transition: border-color .14s, background .14s, color .14s; }
+    .role-opt input:checked + span { border-color: var(--accent); background: var(--accent-soft);
+      color: var(--accent-ink); box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+
+    /* overlay (sliding panel) */
+    .overlay-box { position: absolute; top: 0; left: 50%; width: 50%; height: 100%; overflow: hidden;
+      z-index: 100; transition: transform .65s cubic-bezier(.65,0,.35,1); }
+    .auth.active .overlay-box { transform: translateX(-100%); }
+    .overlay { position: relative; left: -100%; width: 200%; height: 100%; color: #fff;
+      transform: translateX(0); transition: transform .65s cubic-bezier(.65,0,.35,1);
+      background: linear-gradient(135deg, #14306e 0%, #1d4fd7 48%, #3f74f0 100%); }
+    .auth.active .overlay { transform: translateX(50%); }
+    .overlay::after { content:""; position:absolute; inset:0; pointer-events:none;
+      background:
+        radial-gradient(420px 300px at 80% 12%, rgba(255,255,255,.16), transparent 60%),
+        radial-gradient(360px 320px at 8% 100%, rgba(255,255,255,.10), transparent 55%); }
+    .overlay-panel { position: absolute; top: 0; width: 50%; height: 100%; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; text-align: center; padding: 0 46px; z-index: 1;
+      transition: transform .65s cubic-bezier(.65,0,.35,1); }
+    .overlay-left  { left: 0;  transform: translateX(-18%); }
+    .auth.active .overlay-left  { transform: translateX(0); }
+    .overlay-right { right: 0; transform: translateX(0); }
+    .auth.active .overlay-right { transform: translateX(18%); }
+
+    .ov-logo { position: absolute; top: 34px; left: 0; right: 0; text-align: center; z-index: 3;
+      pointer-events: none; font-size: 17px; font-weight: 800; letter-spacing: .04em; }
+    .overlay-panel h2 { font-size: 27px; font-weight: 800; letter-spacing: -.02em; margin: 0 0 14px; }
+    .overlay-panel p { font-size: 14px; line-height: 1.6; color: rgba(255,255,255,.82); margin: 0 0 28px; max-width: 290px; }
+    .btn-ghost-light { background: transparent; color: #fff; border: 1.5px solid rgba(255,255,255,.7);
+      height: 46px; padding: 0 40px; border-radius: 999px; font-size: 13px; font-weight: 700; letter-spacing: .06em;
+      transition: background .15s, border-color .15s; }
+    .btn-ghost-light:hover { background: rgba(255,255,255,.14); border-color: #fff; }
+    .ov-feats { position: absolute; bottom: 34px; left: 0; right: 0; display: flex; flex-direction: column;
+      gap: 9px; align-items: center; font-size: 12px; color: rgba(255,255,255,.72); z-index: 3; pointer-events: none; }
+    .ov-feats div { display: flex; align-items: center; gap: 8px; }
+    .ov-feats svg { width: 14px; height: 14px; color: #aecbff; }
+
+    @media (max-width: 840px){
+      .auth { width: 440px; min-height: 0; }
+      .overlay-box { display: none; }
+      .form-box { position: relative; width: 100%; padding: 40px 34px; transform: none !important; opacity: 1 !important; }
+      .login { display: flex; } .register { display: none; }
+      .auth.active .login { display: none; } .auth.active .register { display: flex; }
+      .mini-switch { display: block; }
+    }
+  </style>
+</head>
+<body style="background-color: rgb(255, 255, 255)">
+  <div class="auth" id="auth">
+    <!-- LOGIN (Masuk) -->
+    <div class="form-box login">
+      <form id="loginForm">
+        <h1 style="color: rgb(45, 100, 180)">Masuk</h1>
+        <p class="sub">Gunakan akun GATK Anda.</p>
+        <div class="field">
+          <div class="input-wrap"><span class="lead" data-ico="mail"></span>
+            <input class="input" id="loginEmail" type="email" placeholder="Email" value="admin@gatk.dev" required></div>
+        </div>
+        <div class="field">
+          <div class="input-wrap"><span class="lead" data-ico="lock"></span>
+            <input class="input" type="password" placeholder="Password" value="password" style="padding-right:42px" required>
+            <button class="eye" type="button" data-eye></button></div>
+        </div>
+        <div class="row-between">
+          <label class="chk"><input type="checkbox" checked> Ingat saya</label>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit" style="height:48px;border-radius:12px">Masuk</button>
+        <div class="mini-switch">Belum punya akun? <a data-go="register">Daftar</a></div>
+      </form>
+    </div>
+
+    <!-- REGISTER (Daftar) -->
+    <div class="form-box register">
+      <form id="registerForm">
+        <h1>Daftar Akun</h1>
+        <p class="sub">Buat akun baru untuk mengakses sistem.</p>
+        <div class="field">
+          <div class="input-wrap"><span class="lead" data-ico="user"></span>
+            <input class="input" placeholder="Nama lengkap" required></div>
+        </div>
+        <div class="field">
+          <div class="input-wrap"><span class="lead" data-ico="mail"></span>
+            <input class="input" type="email" placeholder="Email" required></div>
+        </div>
+        <div class="field">
+          <div class="input-wrap"><span class="lead" data-ico="lock"></span>
+            <input class="input" type="password" placeholder="Password (min. 8 karakter)" style="padding-right:42px" required>
+            <button class="eye" type="button" data-eye></button></div>
+        </div>
+        <div class="field">
+          <label style="font-size:12px;font-weight:600;color:var(--ink-2);display:block;margin-bottom:6px">Role</label>
+          <div class="role-grid">
+            <label class="role-opt"><input type="radio" name="role" value="Admin" required><span>Admin</span></label>
+            <label class="role-opt"><input type="radio" name="role" value="Staff" checked><span>Staff</span></label>
+            <label class="role-opt"><input type="radio" name="role" value="Petugas"><span>Petugas</span></label>
+          </div>
+        </div>
+        <div class="field">
+          <select class="select" required>
+            <option value="" disabled selected>Pilih divisi…</option>
+            <option>IT</option><option>HR</option><option>GA (General Affairs)</option>
+            <option>Keuangan</option><option>Operasional</option><option>Umum</option>
+          </select>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit" style="height:48px;border-radius:12px;margin-top:2px">Daftar</button>
+        <div class="mini-switch">Sudah punya akun? <a data-go="login">Masuk</a></div>
+      </form>
+    </div>
+
+    <!-- OVERLAY -->
+    <div class="overlay-box">
+      <div class="overlay">
+        <!-- register active -> invite to login -->
+        <div class="overlay-panel overlay-left">
+          <h2>Selamat Datang Kembali</h2>
+          <p>Sudah punya akun GATK? Masuk untuk melanjutkan mengelola permintaan ATK Anda.</p>
+          <button class="btn-ghost-light" id="goLoginBtn" type="button">MASUK</button>
+        </div>
+        <!-- default (login active) -> invite to register -->
+        <div class="overlay-panel overlay-right">
+          <h2>Halo!</h2>
+          <p>Belum punya akun? Daftar sekarang &amp; mulai kelola permintaan ATK dengan rapi.</p>
+          <button class="btn-ghost-light" id="goRegisterBtn" type="button">DAFTAR</button>
+        </div>
+      </div>
+      <div class="ov-logo">GATK</div>
+      <div class="ov-feats" id="ovFeats"></div>
+    </div>
+  </div>
+
+  <script src="assets/icons.js"></script>
+  <script>
+    document.querySelectorAll('[data-ico]').forEach(el => el.innerHTML = icon(el.dataset.ico));
+    document.querySelectorAll('[data-eye]').forEach(b => {
+      b.innerHTML = icon('eye');
+      b.onclick = () => { const i=b.parentElement.querySelector('input'); const s=i.type==='password'; i.type=s?'text':'password'; b.innerHTML=icon(s?'eyeOff':'eye'); };
+    });
+    document.getElementById('ovFeats').innerHTML = [
+      'Inventori real-time','Alur permintaan & persetujuan','Laporan & mutasi stok'
+    ].map(t=>`<div>${icon('checkPlain')}<span>${t}</span></div>`).join('');
+
+    const auth = document.getElementById('auth');
+    const show = m => auth.classList.toggle('active', m==='register');
+    document.getElementById('goRegisterBtn').onclick = () => show('register');
+    document.getElementById('goLoginBtn').onclick    = () => show('login');
+    document.querySelectorAll('[data-go]').forEach(a => a.onclick = () => show(a.dataset.go));
+
+    function toast(msg){
+      let t=document.getElementById('toast');
+      if(!t){ t=document.createElement('div'); t.id='toast'; t.className='toast'; document.body.appendChild(t); }
+      t.innerHTML = icon('checkPlain')+'<span>'+msg+'</span>';
+      requestAnimationFrame(()=>t.classList.add('show'));
+      clearTimeout(window.__tt); window.__tt=setTimeout(()=>t.classList.remove('show'),2600);
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', e=>{
+      e.preventDefault();
+      const email = document.getElementById('loginEmail').value.toLowerCase();
+      window.location.href = (email.includes('staff')||email.includes('petugas')) ? 'GATK Staff.html' : 'GATK Admin.html';
+    });
+    document.getElementById('registerForm').addEventListener('submit', e=>{
+      e.preventDefault();
+      show('login');
+      toast('Pendaftaran berhasil — akun menunggu verifikasi admin');
+    });
+  </script>
+</body>
+</html>

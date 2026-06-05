@@ -1,12 +1,139 @@
+import { useEffect, useRef, useState } from 'react'
+import { Download, Box, Package, AlertTriangle } from 'lucide-react'
 import { PageHeader } from '@/components/shared/PageHeader'
+import { DataTable } from '@/components/shared/DataTable'
+import { Toolbar, BtnOutline, CodePill } from '@/components/shared/GatkUI'
+import { useLaporanStok } from '@/hooks/useLaporan'
+
+function StokStatusPill({ stok, min }) {
+  const isEmpty = stok <= 0
+  const isLow   = stok <= min
+  const style = isEmpty
+    ? { background: '#fce4df', color: '#c0341b', border: '1px solid #f4c2b8' }
+    : isLow
+      ? { background: '#fcefcf', color: '#b45309', border: '1px solid #f3dca0' }
+      : { background: '#dcf3e3', color: '#15803d', border: '1px solid #b7e3c4' }
+  const label = isEmpty ? 'Habis' : isLow ? 'Menipis' : 'Normal'
+  return (
+    <span style={{
+      display: 'inline-flex', alignItems: 'center', gap: '6px',
+      height: '23px', padding: '0 9px', borderRadius: '999px',
+      fontSize: '11.5px', fontWeight: 600, ...style,
+    }}>
+      <span style={{ width: '6px', height: '6px', borderRadius: '999px', background: 'currentColor', opacity: 0.9 }} />
+      {label}
+    </span>
+  )
+}
+
+function KpiCard({ label, value, tintBg, tintColor, Icon, foot }) {
+  return (
+    <div style={{
+      background: '#fff', border: '1px solid #e4e8ee', borderRadius: '13px',
+      padding: '18px 18px 16px', boxShadow: '0 1px 2px rgba(14,23,38,.05), 0 1px 3px rgba(14,23,38,.04)',
+    }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
+        <span style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', color: '#6b7689' }}>
+          {label}
+        </span>
+        <span style={{ width: '34px', height: '34px', borderRadius: '9px', display: 'grid', placeItems: 'center', flexShrink: 0, background: tintBg, color: tintColor }}>
+          <Icon size={18} />
+        </span>
+      </div>
+      <div style={{ fontSize: '30px', fontWeight: 800, letterSpacing: '-.02em', marginTop: '12px', lineHeight: 1, fontFamily: "'JetBrains Mono', monospace", color: '#0e1726' }}>
+        {value ?? '—'}
+      </div>
+      {foot && <div style={{ fontSize: '12px', color: '#6b7689', marginTop: '8px' }}>{foot}</div>}
+    </div>
+  )
+}
 
 export default function LaporanStokPage() {
+  const [search, setSearch]             = useState('')
+  const [debouncedSearch, setDebounced] = useState('')
+  const debounceRef = useRef(null)
+
+  useEffect(() => {
+    clearTimeout(debounceRef.current)
+    debounceRef.current = setTimeout(() => setDebounced(search.trim()), 400)
+    return () => clearTimeout(debounceRef.current)
+  }, [search])
+
+  const { data, isLoading } = useLaporanStok(
+    debouncedSearch ? { search: debouncedSearch } : {}
+  )
+
+  const items   = data?.items   ?? []
+  const summary = data?.summary ?? {}
+
+  const columns = [
+    { key: 'kodeBarang', header: 'Kode', render: v => <CodePill>{v}</CodePill> },
+    { key: 'namaBarang', header: 'Nama Barang', render: v => <span style={{ fontWeight: 600, color: '#0e1726' }}>{v}</span> },
+    { key: 'kategori', header: 'Kategori', render: v => <span style={{ color: '#6b7689' }}>{v ?? '—'}</span> },
+    { key: 'satuan', header: 'Satuan', className: 'text-center', render: v => <span style={{ color: '#6b7689' }}>{v}</span> },
+    {
+      key: 'stok', header: 'Stok', className: 'text-right',
+      render: (v, row) => (
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', justifyContent: 'flex-end' }}>
+          <div style={{ width: '64px', height: '7px', borderRadius: '999px', background: '#e4e8ee', overflow: 'hidden' }}>
+            <div style={{
+              height: '100%', borderRadius: '999px',
+              width: `${Math.min(100, Math.round((v / ((row.stokMinimum || 1) * 3)) * 100))}%`,
+              background: v <= 0 ? '#c0341b' : v <= row.stokMinimum ? '#b45309' : '#15803d',
+            }} />
+          </div>
+          <span style={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 600, fontSize: '13.5px', color: '#0e1726' }}>
+            {v}
+          </span>
+        </div>
+      ),
+    },
+    {
+      key: 'stokMinimum', header: 'Min', className: 'text-right',
+      render: v => <span style={{ fontFamily: "'JetBrains Mono', monospace", color: '#6b7689' }}>{v}</span>,
+    },
+    {
+      key: '_status', header: 'Status',
+      render: (_, row) => <StokStatusPill stok={row.stok} min={row.stokMinimum} />,
+    },
+  ]
+
   return (
     <>
-      <PageHeader title="Laporan Posisi Stok" subtitle="Snapshot posisi stok saat ini" />
-      <div className="rounded-lg border border-border bg-muted/20 p-10 text-center text-sm text-muted-foreground">
-        Konten akan diimplementasikan pada milestone berikutnya.
+      <PageHeader
+        title="Laporan Posisi Stok"
+        subtitle={data?.generatedAt
+          ? `Snapshot per ${new Date(data.generatedAt).toLocaleString('id-ID')}`
+          : 'Snapshot posisi stok saat ini'}
+        action={<BtnOutline><Download size={14} /> Ekspor</BtnOutline>}
+      />
+
+      {/* KPI row */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px', marginBottom: '20px' }}>
+        <KpiCard label="Total Barang" value={summary.totalBarang} tintBg="#e7eefe" tintColor="#2563eb" Icon={Box} foot="Jenis terdaftar" />
+        <KpiCard label="Total Unit" value={summary.totalUnit} tintBg="#eef1f6" tintColor="#3c4658" Icon={Package} foot="Akumulasi seluruh stok" />
+        <KpiCard label="Low Stock" value={summary.lowStockCount}
+          tintBg={summary.lowStockCount > 0 ? '#fcefcf' : '#dcf3e3'}
+          tintColor={summary.lowStockCount > 0 ? '#b45309' : '#15803d'}
+          Icon={AlertTriangle}
+          foot={summary.lowStockCount > 0 ? 'Perlu perhatian' : 'Semua aman'} />
       </div>
+
+      <Toolbar
+        searchValue={search}
+        onSearchChange={e => setSearch(e.target.value)}
+        searchPlaceholder="Cari kode atau nama barang…"
+      />
+
+      <DataTable
+        columns={columns}
+        data={items}
+        loading={isLoading}
+        emptyTitle="Tidak ada barang"
+        emptyDescription="Belum ada data barang dalam sistem"
+        page={1}
+        totalPages={1}
+      />
     </>
   )
 }

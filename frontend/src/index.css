@@ -1,89 +1,142 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/geist";
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
-  .theme {
-    --font-heading: var(--font-sans);
-    --font-sans: 'Geist Variable', sans-serif
-  }
   :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0)
+    /* ── GATK Design Tokens ── */
+    /* Fonts */
+    --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-heading: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+    /* Canvas */
+    --background:        oklch(0.963 0.008 250.3);
+    --foreground:        oklch(0.131 0.025 254.2);
+
+    /* Cards / surfaces */
+    --card:              oklch(1 0 0);
+    --card-foreground:   oklch(0.131 0.025 254.2);
+    --popover:           oklch(1 0 0);
+    --popover-foreground:oklch(0.131 0.025 254.2);
+
+    /* Primary = corporate blue #2563eb */
+    --primary:           oklch(0.549 0.220 261.8);
+    --primary-foreground:oklch(1 0 0);
+
+    /* Secondary / muted surfaces */
+    --secondary:         oklch(0.981 0.004 249);
+    --secondary-foreground:oklch(0.131 0.025 254.2);
+    --muted:             oklch(0.981 0.004 249);
+    --muted-foreground:  oklch(0.520 0.018 254);
+    --accent:            oklch(0.981 0.004 249);
+    --accent-foreground: oklch(0.131 0.025 254.2);
+
+    /* Destructive #c0341b */
+    --destructive:       oklch(0.465 0.170 22.3);
+
+    /* Borders / inputs */
+    --border:            oklch(0.918 0.010 250);
+    --input:             oklch(0.918 0.010 250);
+    --ring:              oklch(0.549 0.220 261.8);
+
+    /* Border radius (13px) */
+    --radius: 0.8125rem;
+
+    /* ── Sidebar (dark navy #0e1421) ── */
+    --sidebar:                    oklch(0.118 0.022 254);
+    --sidebar-foreground:         oklch(0.837 0.015 251);
+    --sidebar-primary:            oklch(1 0 0 / 7%);
+    --sidebar-primary-foreground: oklch(1 0 0);
+    --sidebar-accent:             oklch(1 0 0 / 5.5%);
+    --sidebar-accent-foreground:  oklch(1 0 0);
+    --sidebar-border:             oklch(1 0 0 / 7%);
+    --sidebar-ring:               oklch(0.549 0.220 261.8);
   }
-  .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0)
-  }
+
   * {
     @apply border-border outline-ring;
   }
   body {
     @apply bg-background text-foreground;
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
   html {
-    @apply font-sans;
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  }
+  .mono, code, kbd, pre {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-feature-settings: "tnum" 1;
   }
 }
+
+/* ============================================================
+   GATK App Shell — grid layout + sidebar collapse
+   ============================================================ */
+.gatk-shell {
+  display: grid;
+  grid-template-columns: 256px 1fr;
+  min-height: 100vh;
+  transition: grid-template-columns 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.gatk-shell.nav-collapsed {
+  grid-template-columns: 76px 1fr;
+}
+.gatk-shell .shell-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100vh;
+  overflow: hidden;
+}
+.gatk-shell .shell-main .shell-content {
+  flex: 1;
+  overflow-y: auto;
+}
+
+/* ============================================================
+   GATK Responsive helpers
+   ============================================================ */
+.gatk-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.gatk-two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 1100px) {
+  .gatk-kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  .gatk-two-col  { grid-template-columns: 1fr; }
+}
+@media (max-width: 860px) {
+  /* Force shell to rail width on mobile — sidebar becomes a fixed overlay when open */
+  .gatk-shell,
+  .gatk-shell.nav-collapsed {
+    grid-template-columns: 76px 1fr;
+  }
+  /* Reduce page padding on mobile */
+  .gatk-shell .shell-content > div {
+    padding-left: 18px !important;
+    padding-right: 18px !important;
+    padding-top: 22px !important;
+  }
+}
+
+/* ============================================================
+   Page transition — fade-up on every menu change
+   ============================================================ */
+@keyframes pageIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+.page { animation: pageIn .22s ease; }

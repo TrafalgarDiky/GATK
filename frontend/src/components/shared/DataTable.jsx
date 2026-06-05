@@ -3,7 +3,7 @@ import { LoadingSkeleton } from './LoadingSkeleton'
 import { EmptyState } from './EmptyState'
 
 /**
- * DataTable — generic paginated table.
+ * DataTable — generic paginated table matching GATK design.
  *
  * columns: Array<{ key, header, render?: (value, row, index) => ReactNode, className? }>
  * data: Array<object>
@@ -30,22 +30,35 @@ export function DataTable({
 
   if (!data.length) {
     return (
-      <div className="rounded-lg border border-border bg-card">
+      <div style={{ background: '#fff', border: '1px solid #e4e8ee', borderRadius: '13px', boxShadow: '0 1px 2px rgba(14,23,38,.05)' }}>
         <EmptyState title={emptyTitle} description={emptyDescription} action={emptyAction} />
       </div>
     )
   }
 
   return (
-    <div className="rounded-lg border border-border bg-card overflow-hidden">
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+    <div style={{ background: '#fff', border: '1px solid #e4e8ee', borderRadius: '13px', boxShadow: '0 1px 2px rgba(14,23,38,.05), 0 1px 3px rgba(14,23,38,.04)', overflow: 'hidden' }}>
+      <div style={{ overflowX: 'auto' }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13.5px' }}>
           <thead>
-            <tr className="border-b border-border bg-muted/30">
+            <tr>
               {columns.map((col) => (
                 <th
                   key={col.key}
-                  className={`px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider whitespace-nowrap ${col.className ?? ''}`}
+                  className={col.className ?? ''}
+                  style={{
+                    textAlign: col.className?.includes('text-right') ? 'right'
+                      : col.className?.includes('text-center') ? 'center' : 'left',
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    letterSpacing: '.07em',
+                    textTransform: 'uppercase',
+                    color: '#6b7689',
+                    padding: '12px 16px',
+                    borderBottom: '1px solid #e4e8ee',
+                    whiteSpace: 'nowrap',
+                    background: '#f7f9fb',
+                  }}
                 >
                   {col.header}
                 </th>
@@ -56,45 +69,77 @@ export function DataTable({
             {data.map((row, rowIndex) => (
               <tr
                 key={row.id ?? rowIndex}
-                className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors"
+                style={{ transition: 'background .12s' }}
+                onMouseEnter={e => e.currentTarget.style.background = '#f7f9fb'}
+                onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
               >
                 {columns.map((col) => (
-                  <td key={col.key} className={`px-4 py-3 text-foreground ${col.className ?? ''}`}>
+                  <td
+                    key={col.key}
+                    className={col.className ?? ''}
+                    style={{
+                      padding: '14px 16px',
+                      borderBottom: '1px solid #eef1f5',
+                      verticalAlign: 'middle',
+                      textAlign: col.className?.includes('text-right') ? 'right'
+                        : col.className?.includes('text-center') ? 'center' : 'left',
+                    }}
+                  >
                     {col.render
                       ? col.render(row[col.key], row, rowIndex)
-                      : (row[col.key] ?? '-')}
+                      : (row[col.key] ?? '—')}
                   </td>
                 ))}
               </tr>
             ))}
+            {/* Remove bottom border on last row */}
+            <style>{`tbody tr:last-child td { border-bottom: 0; }`}</style>
           </tbody>
         </table>
       </div>
 
       {/* Pagination */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between px-4 py-3 border-t border-border">
-          <span className="text-xs text-muted-foreground">
+        <div
+          style={{
+            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+            padding: '12px 16px', borderTop: '1px solid #eef1f5',
+          }}
+        >
+          <span style={{ fontSize: '12px', color: '#6b7689' }}>
             Halaman {page} dari {totalPages}
           </span>
-          <div className="flex gap-1">
-            <button
-              onClick={() => onPageChange?.(page - 1)}
-              disabled={page <= 1}
-              className="inline-flex items-center justify-center w-8 h-8 rounded-md border border-input bg-background text-foreground hover:bg-accent disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-            >
+          <div style={{ display: 'flex', gap: '6px' }}>
+            <PagBtn onClick={() => onPageChange?.(page - 1)} disabled={page <= 1}>
               <ChevronLeft size={14} />
-            </button>
-            <button
-              onClick={() => onPageChange?.(page + 1)}
-              disabled={page >= totalPages}
-              className="inline-flex items-center justify-center w-8 h-8 rounded-md border border-input bg-background text-foreground hover:bg-accent disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-            >
+            </PagBtn>
+            <PagBtn onClick={() => onPageChange?.(page + 1)} disabled={page >= totalPages}>
               <ChevronRight size={14} />
-            </button>
+            </PagBtn>
           </div>
         </div>
       )}
     </div>
+  )
+}
+
+function PagBtn({ onClick, disabled, children }) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      style={{
+        display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+        width: '32px', height: '32px', borderRadius: '8px',
+        border: '1px solid #e4e8ee', background: '#fff',
+        color: '#3c4658', cursor: disabled ? 'not-allowed' : 'pointer',
+        opacity: disabled ? 0.4 : 1,
+        transition: 'background .14s',
+      }}
+      onMouseEnter={e => !disabled && (e.currentTarget.style.background = '#f7f9fb')}
+      onMouseLeave={e => (e.currentTarget.style.background = '#fff')}
+    >
+      {children}
+    </button>
   )
 }

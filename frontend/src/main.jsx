@@ -22,7 +22,33 @@ createRoot(document.getElementById('root')).render(
       <BrowserRouter>
         <AuthProvider>
           <App />
-          <Toaster position="top-right" />
+          <Toaster
+            position="top-right"
+            toastOptions={{
+              duration: 3500,
+              style: {
+                fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
+                fontSize: '13.5px',
+                fontWeight: 500,
+                borderRadius: '11px',
+                border: '1px solid #e4e8ee',
+                boxShadow: '0 8px 24px -8px rgba(14,23,38,.18), 0 2px 6px rgba(14,23,38,.06)',
+                padding: '12px 16px',
+                color: '#0e1726',
+                background: '#fff',
+                maxWidth: '360px',
+              },
+              success: {
+                iconTheme: { primary: '#15803d', secondary: '#fff' },
+                style: { borderLeft: '3px solid #15803d' },
+              },
+              error: {
+                iconTheme: { primary: '#c0341b', secondary: '#fff' },
+                style: { borderLeft: '3px solid #c0341b' },
+                duration: 5000,
+              },
+            }}
+          />
         </AuthProvider>
       </BrowserRouter>
     </QueryClientProvider>

@@ -1,17 +1,17 @@
-import { cn } from '@/lib/utils'
+import { getStatusConfig } from '@/utils/statusConfig'
 import {
   STATUS_ADMIN,
   STATUS_TUGAS,
   STATUS_AKUN,
-  getStatusConfig,
 } from '@/utils/statusConfig'
 
-const variantClasses = {
-  warning:     'bg-amber-100 text-amber-800 border-amber-200',
-  success:     'bg-green-100 text-green-800 border-green-200',
-  destructive: 'bg-red-100   text-red-800   border-red-200',
-  info:        'bg-blue-100  text-blue-800  border-blue-200',
-  secondary:   'bg-gray-100  text-gray-700  border-gray-200',
+// GATK badge styles: dot + pill shape matching design system
+const VARIANT_STYLE = {
+  warning:     { background: '#fcefcf', color: '#b45309', border: '1px solid #f3dca0' },
+  success:     { background: '#dcf3e3', color: '#15803d', border: '1px solid #b7e3c4' },
+  destructive: { background: '#fce4df', color: '#c0341b', border: '1px solid #f4c2b8' },
+  info:        { background: '#dceefb', color: '#1d6fb8', border: '1px solid #b3ddf5' },
+  secondary:   { background: '#eef1f6', color: '#3c4658', border: '1px solid #dfe4ec' },
 }
 
 const typeMap = {
@@ -21,27 +21,36 @@ const typeMap = {
 }
 
 /**
- * Centralized status badge — only place in the codebase where status colors are defined.
- *
- * Usage:
- *   <StatusBadge type="admin" value="MENUNGGU_ADMIN" />
- *   <StatusBadge type="tugas" value="SEDANG_DIANTAR" />
- *   <StatusBadge type="akun"  value="AKTIF" />
+ * StatusBadge — pill badge with dot indicator, matching GATK design.
+ * type: 'admin' | 'tugas' | 'akun'
+ * value: status enum string
  */
-export function StatusBadge({ type, value, className }) {
+export function StatusBadge({ type, value }) {
   const statusMap = typeMap[type]
-  if (!statusMap) return <span className="text-xs text-muted-foreground">{value}</span>
+  if (!statusMap) return <span style={{ fontSize: '11.5px', color: '#6b7689' }}>{value}</span>
 
   const config = getStatusConfig(statusMap, value)
+  const style = VARIANT_STYLE[config.variant] ?? VARIANT_STYLE.secondary
 
   return (
-    <span
-      className={cn(
-        'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium',
-        variantClasses[config.variant] ?? variantClasses.secondary,
-        className
-      )}
-    >
+    <span style={{
+      display: 'inline-flex',
+      alignItems: 'center',
+      gap: '6px',
+      height: '23px',
+      padding: '0 9px',
+      borderRadius: '999px',
+      fontSize: '11.5px',
+      fontWeight: 600,
+      lineHeight: 1,
+      whiteSpace: 'nowrap',
+      ...style,
+    }}>
+      <span style={{
+        width: '6px', height: '6px', borderRadius: '999px',
+        background: 'currentColor', opacity: 0.9,
+        flexShrink: 0,
+      }} />
       {config.label}
     </span>
   )
