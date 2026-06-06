@@ -11,8 +11,8 @@ export const STATUS_ADMIN = {
 export const STATUS_TUGAS = {
   MENUNGGU: { label: 'Menunggu', variant: 'warning' },
   DIAMBIL: { label: 'Diambil', variant: 'info' },
-  SEDANG_DIANTAR: { label: 'Sedang Diantar', variant: 'info' },
-  SELESAI: { label: 'Selesai', variant: 'secondary' },
+  SEDANG_DIANTAR: { label: 'Sedang Diantar', variant: 'transit' },
+  SELESAI: { label: 'Selesai', variant: 'success' },
 }
 
 export const STATUS_AKUN = {

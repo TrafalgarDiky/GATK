@@ -6,54 +6,55 @@
 
 @layer base {
   :root {
-    /* ── GATK Design Tokens ── */
+    /* ── GATK Design Tokens — Slate + Amber "Warm Office" ── */
+
     /* Fonts */
     --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
     --font-heading: 'Plus Jakarta Sans', system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
-    /* Canvas */
-    --background:        oklch(0.963 0.008 250.3);
-    --foreground:        oklch(0.131 0.025 254.2);
+    /* Canvas — warm off-white */
+    --background:        oklch(0.965 0.006 85);
+    --foreground:        oklch(0.168 0.018 45);
 
-    /* Cards / surfaces */
+    /* Cards */
     --card:              oklch(1 0 0);
-    --card-foreground:   oklch(0.131 0.025 254.2);
+    --card-foreground:   oklch(0.168 0.018 45);
     --popover:           oklch(1 0 0);
-    --popover-foreground:oklch(0.131 0.025 254.2);
+    --popover-foreground:oklch(0.168 0.018 45);
 
-    /* Primary = corporate blue #2563eb */
-    --primary:           oklch(0.549 0.220 261.8);
+    /* Primary — amber #d97706 */
+    --primary:           oklch(0.680 0.160 55);
     --primary-foreground:oklch(1 0 0);
 
-    /* Secondary / muted surfaces */
-    --secondary:         oklch(0.981 0.004 249);
-    --secondary-foreground:oklch(0.131 0.025 254.2);
-    --muted:             oklch(0.981 0.004 249);
-    --muted-foreground:  oklch(0.520 0.018 254);
-    --accent:            oklch(0.981 0.004 249);
-    --accent-foreground: oklch(0.131 0.025 254.2);
+    /* Secondary / muted — warm light surface */
+    --secondary:         oklch(0.940 0.014 75);
+    --secondary-foreground: oklch(0.250 0.020 55);
+    --muted:             oklch(0.940 0.014 75);
+    --muted-foreground:  oklch(0.520 0.030 60);
+    --accent:            oklch(0.940 0.014 75);
+    --accent-foreground: oklch(0.168 0.018 45);
 
-    /* Destructive #c0341b */
+    /* Destructive */
     --destructive:       oklch(0.465 0.170 22.3);
 
-    /* Borders / inputs */
-    --border:            oklch(0.918 0.010 250);
-    --input:             oklch(0.918 0.010 250);
-    --ring:              oklch(0.549 0.220 261.8);
+    /* Borders / inputs — warm beige */
+    --border:            oklch(0.900 0.014 80);
+    --input:             oklch(0.900 0.014 80);
+    --ring:              oklch(0.680 0.160 55);
 
     /* Border radius (13px) */
     --radius: 0.8125rem;
 
-    /* ── Sidebar (dark navy #0e1421) ── */
-    --sidebar:                    oklch(0.118 0.022 254);
-    --sidebar-foreground:         oklch(0.837 0.015 251);
-    --sidebar-primary:            oklch(1 0 0 / 7%);
+    /* ── Sidebar — cokelat tua #2a1a0a ── */
+    --sidebar:                    oklch(0.168 0.018 45);
+    --sidebar-foreground:         oklch(0.850 0.020 55);
+    --sidebar-primary:            oklch(1 0 0 / 8%);
     --sidebar-primary-foreground: oklch(1 0 0);
-    --sidebar-accent:             oklch(1 0 0 / 5.5%);
+    --sidebar-accent:             oklch(1 0 0 / 6%);
     --sidebar-accent-foreground:  oklch(1 0 0);
     --sidebar-border:             oklch(1 0 0 / 7%);
-    --sidebar-ring:               oklch(0.549 0.220 261.8);
+    --sidebar-ring:               oklch(0.680 0.160 55);
   }
 
   * {

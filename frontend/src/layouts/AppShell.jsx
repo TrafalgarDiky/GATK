@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef } from 'react'
-import { Bell, User, LogOut, ShoppingCart } from 'lucide-react'
+import { User, LogOut, ShoppingCart } from 'lucide-react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { Sidebar } from './Sidebar'
 import { useAuth } from '@/hooks/useAuth'
 import { useCart } from '@/contexts/CartContext'
 import { cn } from '@/lib/utils'
+import { NotificationBell } from '@/components/shared/NotificationBell'
 
 const MOBILE_BP = 860
 
@@ -63,8 +64,6 @@ export function AppShell({ children }) {
   const profilPath = user?.role === 'ADMIN' ? '/admin/profil' : '/staff/profil'
 
   // ── Shell class names ──────────────────────────────────────
-  // On mobile: always rail grid; nav-open triggers fixed overlay on the Sidebar.
-  // On desktop: nav-collapsed shrinks grid to rail.
   const shellClass = cn(
     'gatk-shell',
     isMobile ? 'is-mobile' : (collapsed ? 'nav-collapsed' : ''),
@@ -80,13 +79,13 @@ export function AppShell({ children }) {
         onToggle={toggleSidebar}
       />
 
-      {/* Mobile backdrop — covers content behind the open sidebar */}
+      {/* Mobile backdrop */}
       {isMobile && (
         <div
           onClick={() => setNavOpen(false)}
           style={{
             position: 'fixed', inset: 0, zIndex: 55,
-            background: 'rgba(14,23,38,.5)',
+            background: 'rgba(42,26,10,.5)',
             opacity: navOpen ? 1 : 0,
             pointerEvents: navOpen ? 'auto' : 'none',
             transition: 'opacity .25s',
@@ -101,9 +100,9 @@ export function AppShell({ children }) {
           style={{
             height: '64px',
             padding: '0 38px',
-            background: 'rgba(255,255,255,.85)',
+            background: 'rgba(252,248,242,.90)',
             backdropFilter: 'blur(10px)',
-            borderColor: '#e4e8ee',
+            borderColor: '#e8ddd0',
           }}
         >
           <div className="flex-1" />
@@ -117,11 +116,11 @@ export function AppShell({ children }) {
                 position: 'relative',
                 display: 'inline-grid', placeItems: 'center',
                 width: '36px', height: '36px', borderRadius: '9px',
-                border: '1px solid #e4e8ee', background: '#fff',
-                color: '#3c4658', cursor: 'pointer',
+                border: '1px solid #e8ddd0', background: '#fff',
+                color: '#5a4030', cursor: 'pointer',
                 transition: 'background .14s',
               }}
-              onMouseEnter={e => e.currentTarget.style.background = '#f7f9fb'}
+              onMouseEnter={e => e.currentTarget.style.background = '#f5efe7'}
               onMouseLeave={e => e.currentTarget.style.background = '#fff'}
             >
               <ShoppingCart size={16} />
@@ -129,7 +128,7 @@ export function AppShell({ children }) {
                 <span style={{
                   position: 'absolute', top: '-5px', right: '-5px',
                   minWidth: '17px', height: '17px', borderRadius: '999px',
-                  background: '#ef4444', color: '#fff',
+                  background: '#d97706', color: '#fff',
                   fontSize: '10px', fontWeight: 700,
                   display: 'grid', placeItems: 'center',
                   padding: '0 4px',
@@ -143,20 +142,7 @@ export function AppShell({ children }) {
           )}
 
           {/* Notification bell */}
-          <button
-            title="Notifikasi"
-            style={{
-              display: 'inline-grid', placeItems: 'center',
-              width: '36px', height: '36px', borderRadius: '9px',
-              border: '1px solid #e4e8ee', background: '#fff',
-              color: '#3c4658', cursor: 'pointer',
-              transition: 'background .14s',
-            }}
-            onMouseEnter={e => e.currentTarget.style.background = '#f7f9fb'}
-            onMouseLeave={e => e.currentTarget.style.background = '#fff'}
-          >
-            <Bell size={16} />
-          </button>
+          <NotificationBell />
 
           {/* Profile dropdown */}
           <div className="relative" ref={ddRef}>
@@ -166,23 +152,23 @@ export function AppShell({ children }) {
               style={{
                 display: 'inline-grid', placeItems: 'center',
                 width: '36px', height: '36px', borderRadius: '9px',
-                border: '1px solid #e4e8ee', background: '#fff',
-                color: '#3c4658', cursor: 'pointer',
+                border: '1px solid #e8ddd0', background: '#fff',
+                color: '#5a4030', cursor: 'pointer',
                 transition: 'background .14s',
               }}
-              onMouseEnter={e => e.currentTarget.style.background = '#f7f9fb'}
+              onMouseEnter={e => e.currentTarget.style.background = '#f5efe7'}
               onMouseLeave={e => e.currentTarget.style.background = '#fff'}
             >
               <User size={16} />
             </button>
 
-            {/* Dropdown — fade+scale matching prototype */}
+            {/* Dropdown */}
             <div
               style={{
                 position: 'absolute', top: 'calc(100% + 9px)', right: 0,
-                width: '248px', background: '#fff', border: '1px solid #e4e8ee',
+                width: '248px', background: '#fff', border: '1px solid #e8ddd0',
                 borderRadius: '13px',
-                boxShadow: '0 6px 20px -6px rgba(14,23,38,.16), 0 2px 6px rgba(14,23,38,.05)',
+                boxShadow: '0 6px 20px -6px rgba(42,26,10,.14), 0 2px 6px rgba(42,26,10,.05)',
                 padding: '6px', zIndex: 50,
                 opacity: ddOpen ? 1 : 0,
                 transform: ddOpen ? 'none' : 'translateY(-6px) scale(.98)',
@@ -195,18 +181,18 @@ export function AppShell({ children }) {
               <div style={{ display: 'flex', alignItems: 'center', gap: '11px', padding: '9px 9px 11px' }}>
                 <span style={{
                   width: '40px', height: '40px', borderRadius: '10px', flexShrink: 0,
-                  background: 'linear-gradient(150deg, #1f2a40, #34405c)',
+                  background: 'linear-gradient(150deg, #92400e, #b45309)',
                   display: 'grid', placeItems: 'center',
                   color: '#fff', fontWeight: 700, fontSize: '13px', letterSpacing: '.03em',
                 }}>
                   {initials}
                 </span>
                 <div style={{ minWidth: 0 }}>
-                  <b style={{ display: 'block', fontSize: '13.5px', fontWeight: 700, lineHeight: 1.3, color: '#0e1726' }}>
+                  <b style={{ display: 'block', fontSize: '13.5px', fontWeight: 700, lineHeight: 1.3, color: '#2a1a0a' }}>
                     {user?.nama ?? 'Pengguna'}
                   </b>
                   <span style={{
-                    display: 'block', fontSize: '11.5px', color: '#6b7689',
+                    display: 'block', fontSize: '11.5px', color: '#6b5040',
                     fontFamily: "'JetBrains Mono', monospace",
                     overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                   }}>
@@ -215,7 +201,7 @@ export function AppShell({ children }) {
                 </div>
               </div>
 
-              <div style={{ height: '1px', background: '#eef1f5', margin: '4px' }} />
+              <div style={{ height: '1px', background: '#ede6dc', margin: '4px' }} />
 
               <button
                 onClick={() => { setDdOpen(false); navigate(profilPath) }}
@@ -223,17 +209,17 @@ export function AppShell({ children }) {
                   display: 'flex', alignItems: 'center', gap: '11px',
                   width: '100%', padding: '10px', borderRadius: '9px',
                   border: 0, background: 'transparent', cursor: 'pointer',
-                  fontSize: '13.5px', fontWeight: 500, color: '#3c4658', textAlign: 'left',
+                  fontSize: '13.5px', fontWeight: 500, color: '#5a4030', textAlign: 'left',
                   transition: 'background .12s', fontFamily: 'inherit',
                 }}
-                onMouseEnter={e => e.currentTarget.style.background = '#f7f9fb'}
+                onMouseEnter={e => e.currentTarget.style.background = '#f5efe7'}
                 onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
               >
                 <User size={17} style={{ flexShrink: 0, opacity: 0.85 }} />
                 <span>Info Akun</span>
               </button>
 
-              <div style={{ height: '1px', background: '#eef1f5', margin: '4px' }} />
+              <div style={{ height: '1px', background: '#ede6dc', margin: '4px' }} />
 
               <button
                 onClick={() => { setDdOpen(false); logout() }}

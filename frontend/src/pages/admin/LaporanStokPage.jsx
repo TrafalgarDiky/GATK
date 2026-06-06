@@ -4,6 +4,7 @@ import { PageHeader } from '@/components/shared/PageHeader'
 import { DataTable } from '@/components/shared/DataTable'
 import { Toolbar, BtnOutline, CodePill } from '@/components/shared/GatkUI'
 import { useLaporanStok } from '@/hooks/useLaporan'
+import { exportCsv } from '@/utils/exportCsv'
 
 function StokStatusPill({ stok, min }) {
   const isEmpty = stok <= 0
@@ -98,6 +99,28 @@ export default function LaporanStokPage() {
     },
   ]
 
+  function handleEkspor() {
+    const statusLabel = row => {
+      if (row.stok <= 0) return 'Habis'
+      if (row.stok <= row.stokMinimum) return 'Menipis'
+      return 'Normal'
+    }
+    exportCsv(
+      `laporan-stok_${new Date().toISOString().slice(0, 10)}.csv`,
+      [
+        { label: 'No',           key: (_, i) => i + 1 },
+        { label: 'Kode Barang',  key: 'kodeBarang' },
+        { label: 'Nama Barang',  key: 'namaBarang' },
+        { label: 'Kategori',     key: row => row.kategori ?? '' },
+        { label: 'Satuan',       key: 'satuan' },
+        { label: 'Stok',         key: 'stok' },
+        { label: 'Stok Minimum', key: 'stokMinimum' },
+        { label: 'Status',       key: statusLabel },
+      ],
+      items,
+    )
+  }
+
   return (
     <>
       <PageHeader
@@ -105,7 +128,11 @@ export default function LaporanStokPage() {
         subtitle={data?.generatedAt
           ? `Snapshot per ${new Date(data.generatedAt).toLocaleString('id-ID')}`
           : 'Snapshot posisi stok saat ini'}
-        action={<BtnOutline><Download size={14} /> Ekspor</BtnOutline>}
+        action={
+          <BtnOutline onClick={handleEkspor} disabled={items.length === 0 || isLoading}>
+            <Download size={14} /> Ekspor CSV
+          </BtnOutline>
+        }
       />
 
       {/* KPI row */}

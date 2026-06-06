@@ -3,6 +3,7 @@ import { Download, Layers, TrendingDown } from 'lucide-react'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { CodePill } from '@/components/shared/GatkUI'
 import { useLaporanPengeluaran } from '@/hooks/useLaporan'
+import { exportCsv } from '@/utils/exportCsv'
 
 const now = new Date()
 const DEF_FROM = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString().slice(0, 10)
@@ -26,21 +27,25 @@ const inputStyle = {
   transition: 'border-color .14s, box-shadow .14s',
 }
 
-function EksporBtn() {
+function EksporBtn({ onClick, disabled }) {
   return (
     <button
+      onClick={onClick}
+      disabled={disabled}
       style={{
         display: 'inline-flex', alignItems: 'center', gap: '7px',
         height: '38px', padding: '0 16px', borderRadius: '10px',
         border: '1px solid #e4e8ee', background: '#fff',
         fontSize: '13.5px', fontWeight: 600, color: '#0e1726',
-        cursor: 'pointer', fontFamily: 'inherit', transition: 'background .14s',
+        cursor: disabled ? 'not-allowed' : 'pointer',
+        opacity: disabled ? 0.5 : 1,
+        fontFamily: 'inherit', transition: 'background .14s',
       }}
-      onMouseEnter={e => e.currentTarget.style.background = '#f7f9fb'}
+      onMouseEnter={e => { if (!disabled) e.currentTarget.style.background = '#f7f9fb' }}
       onMouseLeave={e => e.currentTarget.style.background = '#fff'}
     >
       <Download size={14} />
-      Ekspor
+      Ekspor CSV
     </button>
   )
 }
@@ -81,6 +86,21 @@ export default function LaporanPengeluaranPage() {
   const items   = data?.items   ?? []
   const summary = data?.summary ?? {}
 
+  function handleEkspor() {
+    exportCsv(
+      `laporan-pengeluaran_${applied.from}_${applied.to}.csv`,
+      [
+        { label: 'No',           key: (_, i) => i + 1 },
+        { label: 'Kode Barang',  key: 'kodeBarang' },
+        { label: 'Nama Barang',  key: 'namaBarang' },
+        { label: 'Kategori',     key: row => row.kategori ?? '' },
+        { label: 'Satuan',       key: 'satuan' },
+        { label: 'Total Keluar', key: 'totalKeluar' },
+      ],
+      items,
+    )
+  }
+
   function focus(e) { e.target.style.borderColor = '#2563eb'; e.target.style.boxShadow = '0 0 0 3.5px rgba(37,99,235,.14)' }
   function blur(e)  { e.target.style.borderColor = '#e4e8ee'; e.target.style.boxShadow = 'none' }
 
@@ -89,7 +109,7 @@ export default function LaporanPengeluaranPage() {
       <PageHeader
         title="Laporan Pengeluaran"
         subtitle="Rekap pengeluaran ATK berdasarkan permintaan yang disetujui"
-        action={<EksporBtn />}
+        action={<EksporBtn onClick={handleEkspor} disabled={items.length === 0 || isLoading} />}
       />
 
       {/* Date range filter */}

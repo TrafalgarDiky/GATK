@@ -44,7 +44,7 @@ function PermintaanDetailModal({ id, onClose, onCancelSuccess }) {
       onClick={onClose}
       style={{
         position: 'fixed', inset: 0, zIndex: 1000,
-        background: 'rgba(14,23,38,.45)', backdropFilter: 'blur(2px)',
+        background: 'rgba(42,26,10,.45)', backdropFilter: 'blur(2px)',
         display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px',
       }}
     >
@@ -52,34 +52,34 @@ function PermintaanDetailModal({ id, onClose, onCancelSuccess }) {
         onClick={e => e.stopPropagation()}
         style={{
           background: '#fff', borderRadius: '16px', width: '100%', maxWidth: '520px',
-          boxShadow: '0 20px 60px rgba(14,23,38,.18)', overflow: 'hidden',
+          boxShadow: '0 20px 60px rgba(42,26,10,.20)', overflow: 'hidden',
         }}
       >
         {/* Header */}
         <div style={{
-          padding: '22px 24px 18px', borderBottom: '1px solid #eef1f5',
+          padding: '22px 24px 18px', borderBottom: '1px solid #ede6dc',
           display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between',
         }}>
           <div>
             <h2 style={{
-              margin: 0, fontSize: '18px', fontWeight: 800, color: '#0e1726',
+              margin: 0, fontSize: '18px', fontWeight: 800, color: '#2a1a0a',
               letterSpacing: '-.01em', fontFamily: "'JetBrains Mono', monospace",
             }}>
               {data?.kodePermintaan ?? '—'}
             </h2>
-            <p style={{ margin: '3px 0 0', fontSize: '13px', color: '#6b7689' }}>
+            <p style={{ margin: '3px 0 0', fontSize: '13px', color: '#6b5040' }}>
               Detail permintaan Anda
             </p>
           </div>
           <button
             onClick={onClose}
             style={{
-              width: '30px', height: '30px', borderRadius: '8px', border: '1px solid #e4e8ee',
-              background: '#f7f9fb', cursor: 'pointer', display: 'grid', placeItems: 'center',
-              color: '#6b7689', flexShrink: 0,
+              width: '30px', height: '30px', borderRadius: '8px', border: '1px solid #e8ddd0',
+              background: '#f5efe7', cursor: 'pointer', display: 'grid', placeItems: 'center',
+              color: '#6b5040', flexShrink: 0,
             }}
-            onMouseEnter={e => { e.currentTarget.style.background = '#eef1f5'; e.currentTarget.style.color = '#0e1726' }}
-            onMouseLeave={e => { e.currentTarget.style.background = '#f7f9fb'; e.currentTarget.style.color = '#6b7689' }}
+            onMouseEnter={e => { e.currentTarget.style.background = '#ede6dc'; e.currentTarget.style.color = '#2a1a0a' }}
+            onMouseLeave={e => { e.currentTarget.style.background = '#f5efe7'; e.currentTarget.style.color = '#6b5040' }}
           >
             <X size={15} />
           </button>
@@ -97,15 +97,15 @@ function PermintaanDetailModal({ id, onClose, onCancelSuccess }) {
             <>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '20px' }}>
                 <div>
-                  <p style={{ margin: '0 0 4px', fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.08em', color: '#98a2b3' }}>
+                  <p style={{ margin: '0 0 4px', fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.08em', color: '#9e8070' }}>
                     Tanggal Diajukan
                   </p>
-                  <p style={{ margin: 0, fontSize: '14px', fontWeight: 600, color: '#0e1726' }}>
+                  <p style={{ margin: 0, fontSize: '14px', fontWeight: 600, color: '#2a1a0a' }}>
                     {formatDateTime(data?.createdAt)}
                   </p>
                 </div>
                 <div>
-                  <p style={{ margin: '0 0 6px', fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.08em', color: '#98a2b3' }}>
+                  <p style={{ margin: '0 0 6px', fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.08em', color: '#9e8070' }}>
                     Status
                   </p>
                   <StatusBadge type="admin" value={data?.statusAdmin} />
@@ -113,13 +113,13 @@ function PermintaanDetailModal({ id, onClose, onCancelSuccess }) {
               </div>
 
               {/* Items table */}
-              <div style={{ border: '1px solid #e4e8ee', borderRadius: '10px', overflow: 'hidden' }}>
+              <div style={{ border: '1px solid #e8ddd0', borderRadius: '10px', overflow: 'hidden' }}>
                 <div style={{
                   display: 'grid', gridTemplateColumns: '110px 1fr 64px 64px',
-                  background: '#f7f9fb', padding: '9px 14px', borderBottom: '1px solid #e4e8ee',
+                  background: '#f5efe7', padding: '9px 14px', borderBottom: '1px solid #e8ddd0',
                 }}>
                   {['KODE', 'BARANG', 'JUMLAH', 'SATUAN'].map(col => (
-                    <span key={col} style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: '#6b7689' }}>
+                    <span key={col} style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: '#6b5040' }}>
                       {col}
                     </span>
                   ))}
@@ -130,29 +130,52 @@ function PermintaanDetailModal({ id, onClose, onCancelSuccess }) {
                     style={{
                       display: 'grid', gridTemplateColumns: '110px 1fr 64px 64px',
                       padding: '11px 14px', alignItems: 'center',
-                      borderBottom: i < arr.length - 1 ? '1px solid #eef1f5' : 'none',
+                      borderBottom: i < arr.length - 1 ? '1px solid #ede6dc' : 'none',
                     }}
                   >
                     <span style={{
                       display: 'inline-flex', padding: '3px 8px', borderRadius: '6px',
-                      background: '#e7eefe', color: '#2563eb',
+                      background: '#fef3c7', color: '#92400e',
                       fontSize: '12px', fontWeight: 700,
                       fontFamily: "'JetBrains Mono', monospace", width: 'fit-content',
                     }}>
                       {item.barang?.kodeBarang ?? '—'}
                     </span>
-                    <span style={{ fontSize: '13.5px', fontWeight: 500, color: '#0e1726', paddingLeft: '4px' }}>
+                    <span style={{ fontSize: '13.5px', fontWeight: 500, color: '#2a1a0a', paddingLeft: '4px' }}>
                       {item.barang?.namaBarang ?? '—'}
                     </span>
-                    <span style={{ fontSize: '13.5px', fontWeight: 700, color: '#0e1726', fontFamily: "'JetBrains Mono', monospace" }}>
+                    <span style={{ fontSize: '13.5px', fontWeight: 700, color: '#2a1a0a', fontFamily: "'JetBrains Mono', monospace" }}>
                       {item.jumlahDiminta}
                     </span>
-                    <span style={{ fontSize: '13px', color: '#6b7689' }}>
+                    <span style={{ fontSize: '13px', color: '#6b5040' }}>
                       {item.barang?.satuan ?? '—'}
                     </span>
                   </div>
                 ))}
               </div>
+
+              {/* Catatan admin */}
+              {data?.catatanAdmin && (
+                <div style={{
+                  marginTop: '14px', borderRadius: '10px', padding: '13px 16px',
+                  background: data?.statusAdmin === 'DITOLAK_ADMIN' ? '#fce4df' : '#fef3c7',
+                  border: data?.statusAdmin === 'DITOLAK_ADMIN' ? '1px solid #f4c2b8' : '1px solid #fde68a',
+                }}>
+                  <p style={{
+                    margin: '0 0 5px', fontSize: '11px', fontWeight: 700,
+                    textTransform: 'uppercase', letterSpacing: '.08em',
+                    color: data?.statusAdmin === 'DITOLAK_ADMIN' ? '#a02a13' : '#92400e',
+                  }}>
+                    {data?.statusAdmin === 'DITOLAK_ADMIN' ? 'Alasan Penolakan' : 'Catatan Admin'}
+                  </p>
+                  <p style={{
+                    margin: 0, fontSize: '13.5px', lineHeight: 1.55, fontWeight: 500,
+                    color: data?.statusAdmin === 'DITOLAK_ADMIN' ? '#c0341b' : '#b45309',
+                  }}>
+                    {data.catatanAdmin}
+                  </p>
+                </div>
+              )}
             </>
           )}
         </div>
@@ -181,11 +204,11 @@ function PermintaanDetailModal({ id, onClose, onCancelSuccess }) {
             onClick={onClose}
             style={{
               padding: '10px 28px', borderRadius: '10px', border: 0,
-              background: '#0e1726', color: '#fff', cursor: 'pointer',
+              background: '#2a1a0a', color: '#fff', cursor: 'pointer',
               fontSize: '14px', fontWeight: 700, fontFamily: 'inherit',
             }}
-            onMouseEnter={e => e.currentTarget.style.background = '#1e2d40'}
-            onMouseLeave={e => e.currentTarget.style.background = '#0e1726'}
+            onMouseEnter={e => e.currentTarget.style.background = '#3d2810'}
+            onMouseLeave={e => e.currentTarget.style.background = '#2a1a0a'}
           >
             Tutup
           </button>
@@ -246,7 +269,7 @@ export default function PermintaanListPage() {
         <div style={{ position: 'relative', flex: '1 1 280px', maxWidth: '420px' }}>
           <Search size={16} style={{
             position: 'absolute', left: '13px', top: '50%', transform: 'translateY(-50%)',
-            color: '#98a2b3', pointerEvents: 'none',
+            color: '#9e8070', pointerEvents: 'none',
           }} />
           <input
             value={searchInput}
@@ -254,12 +277,12 @@ export default function PermintaanListPage() {
             placeholder="Cari kode permintaan..."
             style={{
               height: '42px', padding: '0 13px 0 39px', borderRadius: '10px',
-              border: '1px solid #e4e8ee', background: '#fff', color: '#0e1726',
+              border: '1px solid #e8ddd0', background: '#fff', color: '#2a1a0a',
               fontSize: '13.5px', width: '100%', outline: 'none', fontFamily: 'inherit',
               transition: 'border-color .14s, box-shadow .14s',
             }}
-            onFocus={e => { e.target.style.borderColor = '#2563eb'; e.target.style.boxShadow = '0 0 0 3.5px rgba(37,99,235,.14)' }}
-            onBlur={e => { e.target.style.borderColor = '#e4e8ee'; e.target.style.boxShadow = 'none' }}
+            onFocus={e => { e.target.style.borderColor = '#d97706'; e.target.style.boxShadow = '0 0 0 3.5px rgba(217,119,6,.18)' }}
+            onBlur={e => { e.target.style.borderColor = '#e8ddd0'; e.target.style.boxShadow = 'none' }}
           />
         </div>
 
@@ -269,13 +292,13 @@ export default function PermintaanListPage() {
             onChange={e => setParam('status', e.target.value)}
             style={{
               height: '42px', padding: '0 36px 0 14px', borderRadius: '10px',
-              border: '1px solid #e4e8ee', background: '#fff', color: '#0e1726',
+              border: '1px solid #e8ddd0', background: '#fff', color: '#2a1a0a',
               fontSize: '13.5px', outline: 'none', cursor: 'pointer',
               appearance: 'none', fontFamily: 'inherit', minWidth: '160px',
               transition: 'border-color .14s, box-shadow .14s',
             }}
-            onFocus={e => { e.target.style.borderColor = '#2563eb'; e.target.style.boxShadow = '0 0 0 3.5px rgba(37,99,235,.14)' }}
-            onBlur={e => { e.target.style.borderColor = '#e4e8ee'; e.target.style.boxShadow = 'none' }}
+            onFocus={e => { e.target.style.borderColor = '#d97706'; e.target.style.boxShadow = '0 0 0 3.5px rgba(217,119,6,.18)' }}
+            onBlur={e => { e.target.style.borderColor = '#e8ddd0'; e.target.style.boxShadow = 'none' }}
           >
             <option value="">Semua Status</option>
             {STATUS_OPTIONS.map(opt => (
@@ -284,26 +307,26 @@ export default function PermintaanListPage() {
           </select>
           <ChevronDown size={15} style={{
             position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)',
-            color: '#6b7689', pointerEvents: 'none',
+            color: '#6b5040', pointerEvents: 'none',
           }} />
         </div>
       </div>
 
       {/* Table card */}
       <div style={{
-        background: '#fff', border: '1px solid #e4e8ee', borderRadius: '13px',
-        boxShadow: '0 1px 2px rgba(14,23,38,.05), 0 1px 3px rgba(14,23,38,.04)',
+        background: '#fff', border: '1px solid #e8ddd0', borderRadius: '13px',
+        boxShadow: '0 1px 2px rgba(42,26,10,.05), 0 1px 3px rgba(42,26,10,.04)',
         overflow: 'hidden',
       }}>
         {/* Table head */}
         <div style={{
           display: 'grid', gridTemplateColumns: '52px 1fr 120px 80px 140px 180px',
-          padding: '10px 20px', background: '#f7f9fb', borderBottom: '1px solid #eef1f5',
+          padding: '10px 20px', background: '#f5efe7', borderBottom: '1px solid #ede6dc',
         }}>
           {['NO', 'KODE PERMINTAAN', 'TANGGAL', 'ITEM', 'STATUS', 'AKSI'].map(col => (
             <span key={col} style={{
               fontSize: '11px', fontWeight: 700, letterSpacing: '.08em',
-              textTransform: 'uppercase', color: '#6b7689',
+              textTransform: 'uppercase', color: '#6b5040',
             }}>
               {col}
             </span>
@@ -317,10 +340,10 @@ export default function PermintaanListPage() {
           </div>
         ) : rows.length === 0 ? (
           <div style={{ padding: '56px 20px', textAlign: 'center' }}>
-            <p style={{ margin: 0, fontSize: '14px', fontWeight: 700, color: '#0e1726' }}>
+            <p style={{ margin: 0, fontSize: '14px', fontWeight: 700, color: '#2a1a0a' }}>
               Belum ada permintaan
             </p>
-            <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#6b7689' }}>
+            <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#6b5040' }}>
               Kunjungi Katalog ATK untuk membuat permintaan.
             </p>
           </div>
@@ -331,15 +354,15 @@ export default function PermintaanListPage() {
               style={{
                 display: 'grid', gridTemplateColumns: '52px 1fr 120px 80px 140px 180px',
                 padding: '14px 20px', alignItems: 'center',
-                borderBottom: i < rows.length - 1 ? '1px solid #eef1f5' : 'none',
+                borderBottom: i < rows.length - 1 ? '1px solid #ede6dc' : 'none',
                 transition: 'background .1s',
               }}
-              onMouseEnter={e => e.currentTarget.style.background = '#fafbfc'}
+              onMouseEnter={e => e.currentTarget.style.background = '#faf6f0'}
               onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
             >
               {/* NO */}
               <span style={{
-                fontSize: '12px', fontWeight: 600, color: '#98a2b3',
+                fontSize: '12px', fontWeight: 600, color: '#9e8070',
                 fontFamily: "'JetBrains Mono', monospace",
               }}>
                 {String((page - 1) * LIMIT + i + 1).padStart(2, '0')}
@@ -348,7 +371,7 @@ export default function PermintaanListPage() {
               {/* KODE */}
               <span style={{
                 display: 'inline-flex', padding: '3px 10px', borderRadius: '7px',
-                background: '#e7eefe', color: '#2563eb',
+                background: '#fef3c7', color: '#92400e',
                 fontSize: '12.5px', fontWeight: 700,
                 fontFamily: "'JetBrains Mono', monospace", width: 'fit-content',
               }}>
@@ -356,13 +379,13 @@ export default function PermintaanListPage() {
               </span>
 
               {/* TANGGAL */}
-              <span style={{ fontSize: '13px', color: '#3c4658' }}>
+              <span style={{ fontSize: '13px', color: '#6b4226' }}>
                 {new Date(row.createdAt).toLocaleDateString('id-ID')}
               </span>
 
               {/* ITEM */}
               <span style={{
-                fontSize: '13.5px', fontWeight: 700, color: '#0e1726',
+                fontSize: '13.5px', fontWeight: 700, color: '#2a1a0a',
                 fontFamily: "'JetBrains Mono', monospace",
               }}>
                 {row.itemCount ?? '—'} item
@@ -379,11 +402,11 @@ export default function PermintaanListPage() {
                   onClick={() => setSelectedId(row.id)}
                   style={{
                     padding: '6px 14px', borderRadius: '8px',
-                    border: '1px solid #e4e8ee', background: '#fff',
-                    fontSize: '13px', fontWeight: 500, color: '#3c4658',
+                    border: '1px solid #e8ddd0', background: '#fff',
+                    fontSize: '13px', fontWeight: 500, color: '#6b4226',
                     cursor: 'pointer', fontFamily: 'inherit', transition: 'background .12s',
                   }}
-                  onMouseEnter={e => e.currentTarget.style.background = '#f7f9fb'}
+                  onMouseEnter={e => e.currentTarget.style.background = '#f5efe7'}
                   onMouseLeave={e => e.currentTarget.style.background = '#fff'}
                 >
                   Detail
@@ -421,9 +444,9 @@ export default function PermintaanListPage() {
               key={p}
               onClick={() => setParam('page', String(p))}
               style={{
-                width: '34px', height: '34px', borderRadius: '8px', border: '1px solid #e4e8ee',
-                background: p === page ? '#2563eb' : '#fff',
-                color: p === page ? '#fff' : '#3c4658',
+                width: '34px', height: '34px', borderRadius: '8px', border: '1px solid #e8ddd0',
+                background: p === page ? '#d97706' : '#fff',
+                color: p === page ? '#fff' : '#6b4226',
                 fontSize: '13px', fontWeight: p === page ? 700 : 400,
                 cursor: 'pointer', fontFamily: 'inherit',
               }}

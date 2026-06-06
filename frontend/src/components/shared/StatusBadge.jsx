@@ -7,11 +7,12 @@ import {
 
 // GATK badge styles: dot + pill shape matching design system
 const VARIANT_STYLE = {
-  warning:     { background: '#fcefcf', color: '#b45309', border: '1px solid #f3dca0' },
+  warning:     { background: '#fef3c7', color: '#b45309', border: '1px solid #fde68a' },
   success:     { background: '#dcf3e3', color: '#15803d', border: '1px solid #b7e3c4' },
   destructive: { background: '#fce4df', color: '#c0341b', border: '1px solid #f4c2b8' },
   info:        { background: '#dceefb', color: '#1d6fb8', border: '1px solid #b3ddf5' },
-  secondary:   { background: '#eef1f6', color: '#3c4658', border: '1px solid #dfe4ec' },
+  transit:     { background: '#fef9c3', color: '#a16207', border: '1px solid #fde68a' },
+  secondary:   { background: '#f0e8de', color: '#6b4226', border: '1px solid #e8ddd0' },
 }
 
 const typeMap = {

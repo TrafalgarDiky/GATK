@@ -46,7 +46,20 @@ export default function PermintaanDetailPage() {
   }
 
   const canCancel = permintaan.statusAdmin === 'MENUNGGU_ADMIN'
-  const showRejectionNote = permintaan.statusAdmin === 'DITOLAK_ADMIN' && permintaan.catatanAdmin
+  const isRejected = permintaan.statusAdmin === 'DITOLAK_ADMIN'
+
+  // Konfigurasi tampilan box catatan berdasarkan status
+  const catatanBoxConfig = isRejected
+    ? {
+        bg: '#fce4df', border: '1px solid #f4c2b8', color: '#c0341b',
+        titleColor: '#a02a13',
+        title: 'Alasan Penolakan',
+      }
+    : {
+        bg: '#f0f4ff', border: '1px solid #c3d4fc', color: '#2563eb',
+        titleColor: '#1d4ed8',
+        title: 'Pesan / Catatan Admin',
+      }
 
   return (
     <div className="space-y-6">
@@ -94,20 +107,30 @@ export default function PermintaanDetailPage() {
               <StatusBadge type="admin" value={permintaan.statusAdmin} />
             </div>
           </div>
-          {permintaan.catatanAdmin && !showRejectionNote && (
-            <div>
-              <span className="text-muted-foreground">Catatan Admin</span>
-              <p className="font-medium">{permintaan.catatanAdmin}</p>
-            </div>
-          )}
         </div>
       </div>
 
-      {/* Rejection Note Warning Box */}
-      {showRejectionNote && (
-        <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
-          <p className="font-semibold mb-1">Alasan Penolakan</p>
-          <p>{permintaan.catatanAdmin}</p>
+      {/* Catatan / Pesan Admin — tampil jika ada, warna beda per status */}
+      {permintaan.catatanAdmin && (
+        <div style={{
+          borderRadius: '10px',
+          border: catatanBoxConfig.border,
+          background: catatanBoxConfig.bg,
+          padding: '14px 18px',
+        }}>
+          <p style={{
+            margin: '0 0 6px', fontSize: '11.5px', fontWeight: 700,
+            textTransform: 'uppercase', letterSpacing: '.08em',
+            color: catatanBoxConfig.titleColor,
+          }}>
+            {catatanBoxConfig.title}
+          </p>
+          <p style={{
+            margin: 0, fontSize: '13.5px', lineHeight: 1.55,
+            color: catatanBoxConfig.color, fontWeight: 500,
+          }}>
+            {permintaan.catatanAdmin}
+          </p>
         </div>
       )}
 

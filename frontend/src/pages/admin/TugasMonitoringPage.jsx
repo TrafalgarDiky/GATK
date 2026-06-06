@@ -91,6 +91,37 @@ export default function TugasMonitoringPage() {
       render: v => <StatusBadge type="tugas" value={v} />,
     },
     {
+      key: '_petugas',
+      header: 'Petugas',
+      render: (_, row) => {
+        const nama = row.petugas?.nama
+        if (!nama) return (
+          <span style={{
+            display: 'inline-flex', alignItems: 'center', gap: '5px',
+            fontSize: '12px', color: '#98a2b3', fontStyle: 'italic',
+          }}>
+            Belum diambil
+          </span>
+        )
+        return (
+          <span style={{
+            display: 'inline-flex', alignItems: 'center', gap: '6px',
+            fontSize: '13px', fontWeight: 600, color: '#0e1726',
+          }}>
+            <span style={{
+              width: '22px', height: '22px', borderRadius: '6px', flexShrink: 0,
+              background: 'linear-gradient(135deg, #1f2a40, #34405c)',
+              display: 'grid', placeItems: 'center',
+              color: '#fff', fontSize: '9px', fontWeight: 700, letterSpacing: '.03em',
+            }}>
+              {nama.trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase()}
+            </span>
+            {nama}
+          </span>
+        )
+      },
+    },
+    {
       key: 'createdAt',
       header: 'Dibuat',
       render: v => new Date(v).toLocaleDateString('id-ID'),

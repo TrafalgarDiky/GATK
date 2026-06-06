@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ClipboardList, Clock, CheckCircle2, PackageCheck, Package, ChevronRight, X } from 'lucide-react'
+import { Clock, CheckCircle2, Truck, PackageCheck, Package, ChevronRight, X } from 'lucide-react'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { LoadingSkeleton } from '@/components/shared/LoadingSkeleton'
 import { StatusBadge } from '@/components/shared/StatusBadge'
@@ -12,13 +12,13 @@ import toast from 'react-hot-toast'
 function KpiCard({ Icon, label, value, subtitle, tintBg, tintColor, loading }) {
   return (
     <div style={{
-      background: '#fff', border: '1px solid #e4e8ee', borderRadius: '13px',
-      padding: '18px 18px 16px', boxShadow: '0 1px 2px rgba(14,23,38,.05), 0 1px 3px rgba(14,23,38,.04)',
+      background: '#fff', border: '1px solid #e8ddd0', borderRadius: '13px',
+      padding: '18px 18px 16px', boxShadow: '0 1px 2px rgba(42,26,10,.05), 0 1px 3px rgba(42,26,10,.04)',
     }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
         <span style={{
           fontSize: '11px', fontWeight: 700, letterSpacing: '.1em',
-          textTransform: 'uppercase', color: '#6b7689',
+          textTransform: 'uppercase', color: '#6b5040',
         }}>
           {label}
         </span>
@@ -31,15 +31,15 @@ function KpiCard({ Icon, label, value, subtitle, tintBg, tintColor, loading }) {
         </span>
       </div>
       {loading
-        ? <div style={{ height: '32px', width: '80px', background: '#f7f9fb', borderRadius: '8px', marginTop: '12px' }} />
+        ? <div style={{ height: '32px', width: '80px', background: '#f5efe7', borderRadius: '8px', marginTop: '12px' }} />
         : <div style={{
             fontSize: '30px', fontWeight: 800, letterSpacing: '-.02em', marginTop: '12px',
-            lineHeight: 1, fontFamily: "'JetBrains Mono', monospace", color: '#0e1726',
+            lineHeight: 1, fontFamily: "'JetBrains Mono', monospace", color: '#2a1a0a',
           }}>
             {value ?? 0}
           </div>
       }
-      <p style={{ margin: '8px 0 0', fontSize: '12px', color: '#98a2b3' }}>{subtitle}</p>
+      <p style={{ margin: '8px 0 0', fontSize: '12px', color: '#9e8070' }}>{subtitle}</p>
     </div>
   )
 }
@@ -63,51 +63,49 @@ function PermintaanDetailModal({ id, onClose }) {
   }
 
   return (
-    // Overlay
     <div
       onClick={onClose}
       style={{
         position: 'fixed', inset: 0, zIndex: 1000,
-        background: 'rgba(14,23,38,.45)', backdropFilter: 'blur(2px)',
+        background: 'rgba(42,26,10,.45)', backdropFilter: 'blur(2px)',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         padding: '24px',
       }}
     >
-      {/* Card */}
       <div
         onClick={e => e.stopPropagation()}
         style={{
           background: '#fff', borderRadius: '16px', width: '100%', maxWidth: '520px',
-          boxShadow: '0 20px 60px rgba(14,23,38,.18)',
+          boxShadow: '0 20px 60px rgba(42,26,10,.20)',
           overflow: 'hidden',
         }}
       >
         {/* Header */}
         <div style={{
           padding: '22px 24px 18px',
-          borderBottom: '1px solid #eef1f5',
+          borderBottom: '1px solid #ede6dc',
           display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between',
         }}>
           <div>
             <h2 style={{
-              margin: 0, fontSize: '18px', fontWeight: 800, color: '#0e1726',
+              margin: 0, fontSize: '18px', fontWeight: 800, color: '#2a1a0a',
               letterSpacing: '-.01em', fontFamily: "'JetBrains Mono', monospace",
             }}>
               {data?.kodePermintaan ?? '—'}
             </h2>
-            <p style={{ margin: '3px 0 0', fontSize: '13px', color: '#6b7689' }}>
+            <p style={{ margin: '3px 0 0', fontSize: '13px', color: '#6b5040' }}>
               Detail permintaan Anda
             </p>
           </div>
           <button
             onClick={onClose}
             style={{
-              width: '30px', height: '30px', borderRadius: '8px', border: '1px solid #e4e8ee',
-              background: '#f7f9fb', cursor: 'pointer', display: 'grid', placeItems: 'center',
-              color: '#6b7689', transition: 'background .12s, color .12s', flexShrink: 0,
+              width: '30px', height: '30px', borderRadius: '8px', border: '1px solid #e8ddd0',
+              background: '#f5efe7', cursor: 'pointer', display: 'grid', placeItems: 'center',
+              color: '#6b5040', transition: 'background .12s, color .12s', flexShrink: 0,
             }}
-            onMouseEnter={e => { e.currentTarget.style.background = '#eef1f5'; e.currentTarget.style.color = '#0e1726' }}
-            onMouseLeave={e => { e.currentTarget.style.background = '#f7f9fb'; e.currentTarget.style.color = '#6b7689' }}
+            onMouseEnter={e => { e.currentTarget.style.background = '#ede6dc'; e.currentTarget.style.color = '#2a1a0a' }}
+            onMouseLeave={e => { e.currentTarget.style.background = '#f5efe7'; e.currentTarget.style.color = '#6b5040' }}
           >
             <X size={15} />
           </button>
@@ -129,15 +127,15 @@ function PermintaanDetailModal({ id, onClose }) {
                 marginBottom: '20px',
               }}>
                 <div>
-                  <p style={{ margin: '0 0 4px', fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.08em', color: '#98a2b3' }}>
+                  <p style={{ margin: '0 0 4px', fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.08em', color: '#9e8070' }}>
                     Tanggal Diajukan
                   </p>
-                  <p style={{ margin: 0, fontSize: '14px', fontWeight: 600, color: '#0e1726' }}>
+                  <p style={{ margin: 0, fontSize: '14px', fontWeight: 600, color: '#2a1a0a' }}>
                     {formatDateTime(data?.createdAt)}
                   </p>
                 </div>
                 <div>
-                  <p style={{ margin: '0 0 6px', fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.08em', color: '#98a2b3' }}>
+                  <p style={{ margin: '0 0 6px', fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.08em', color: '#9e8070' }}>
                     Status
                   </p>
                   <StatusBadge type="admin" value={data?.statusAdmin} />
@@ -146,18 +144,18 @@ function PermintaanDetailModal({ id, onClose }) {
 
               {/* Items table */}
               <div style={{
-                border: '1px solid #e4e8ee', borderRadius: '10px', overflow: 'hidden',
+                border: '1px solid #e8ddd0', borderRadius: '10px', overflow: 'hidden',
               }}>
                 {/* Table head */}
                 <div style={{
                   display: 'grid', gridTemplateColumns: '110px 1fr 64px 64px',
-                  background: '#f7f9fb', padding: '9px 14px',
-                  borderBottom: '1px solid #e4e8ee',
+                  background: '#f5efe7', padding: '9px 14px',
+                  borderBottom: '1px solid #e8ddd0',
                 }}>
                   {['KODE', 'BARANG', 'JUMLAH', 'SATUAN'].map(col => (
                     <span key={col} style={{
                       fontSize: '11px', fontWeight: 700, letterSpacing: '.08em',
-                      textTransform: 'uppercase', color: '#6b7689',
+                      textTransform: 'uppercase', color: '#6b5040',
                     }}>
                       {col}
                     </span>
@@ -171,31 +169,56 @@ function PermintaanDetailModal({ id, onClose }) {
                     style={{
                       display: 'grid', gridTemplateColumns: '110px 1fr 64px 64px',
                       padding: '11px 14px', alignItems: 'center',
-                      borderBottom: i < arr.length - 1 ? '1px solid #eef1f5' : 'none',
+                      borderBottom: i < arr.length - 1 ? '1px solid #ede6dc' : 'none',
                     }}
                   >
                     <span style={{
                       display: 'inline-flex', alignItems: 'center',
                       padding: '3px 8px', borderRadius: '6px',
-                      background: '#e7eefe', color: '#2563eb',
+                      background: '#fef3c7', color: '#92400e',
                       fontSize: '12px', fontWeight: 700, letterSpacing: '.02em',
                       fontFamily: "'JetBrains Mono', monospace",
                       width: 'fit-content',
                     }}>
                       {item.barang?.kodeBarang ?? '—'}
                     </span>
-                    <span style={{ fontSize: '13.5px', fontWeight: 500, color: '#0e1726', paddingLeft: '4px' }}>
+                    <span style={{ fontSize: '13.5px', fontWeight: 500, color: '#2a1a0a', paddingLeft: '4px' }}>
                       {item.barang?.namaBarang ?? '—'}
                     </span>
-                    <span style={{ fontSize: '13.5px', fontWeight: 700, color: '#0e1726', fontFamily: "'JetBrains Mono', monospace" }}>
+                    <span style={{ fontSize: '13.5px', fontWeight: 700, color: '#2a1a0a', fontFamily: "'JetBrains Mono', monospace" }}>
                       {item.jumlahDiminta}
                     </span>
-                    <span style={{ fontSize: '13px', color: '#6b7689' }}>
+                    <span style={{ fontSize: '13px', color: '#6b5040' }}>
                       {item.barang?.satuan ?? '—'}
                     </span>
                   </div>
                 ))}
               </div>
+
+              {/* Catatan admin */}
+              {data?.catatanAdmin && (
+                <div style={{
+                  marginTop: '14px',
+                  borderRadius: '10px',
+                  padding: '13px 16px',
+                  background: data?.statusAdmin === 'DITOLAK_ADMIN' ? '#fce4df' : '#fef3c7',
+                  border: data?.statusAdmin === 'DITOLAK_ADMIN' ? '1px solid #f4c2b8' : '1px solid #fde68a',
+                }}>
+                  <p style={{
+                    margin: '0 0 5px', fontSize: '11px', fontWeight: 700,
+                    textTransform: 'uppercase', letterSpacing: '.08em',
+                    color: data?.statusAdmin === 'DITOLAK_ADMIN' ? '#a02a13' : '#92400e',
+                  }}>
+                    {data?.statusAdmin === 'DITOLAK_ADMIN' ? 'Alasan Penolakan' : 'Catatan Admin'}
+                  </p>
+                  <p style={{
+                    margin: 0, fontSize: '13.5px', lineHeight: 1.55, fontWeight: 500,
+                    color: data?.statusAdmin === 'DITOLAK_ADMIN' ? '#c0341b' : '#b45309',
+                  }}>
+                    {data.catatanAdmin}
+                  </p>
+                </div>
+              )}
             </>
           )}
         </div>
@@ -228,12 +251,12 @@ function PermintaanDetailModal({ id, onClose }) {
             onClick={onClose}
             style={{
               padding: '10px 28px', borderRadius: '10px', border: 0,
-              background: '#0e1726', color: '#fff', cursor: 'pointer',
+              background: '#2a1a0a', color: '#fff', cursor: 'pointer',
               fontSize: '14px', fontWeight: 700, fontFamily: 'inherit',
               transition: 'background .14s',
             }}
-            onMouseEnter={e => e.currentTarget.style.background = '#1e2d40'}
-            onMouseLeave={e => e.currentTarget.style.background = '#0e1726'}
+            onMouseEnter={e => e.currentTarget.style.background = '#3d2810'}
+            onMouseLeave={e => e.currentTarget.style.background = '#2a1a0a'}
           >
             Tutup
           </button>
@@ -268,45 +291,45 @@ export default function DashboardPage() {
       {/* KPI grid */}
       <div className="gatk-kpi-grid">
         <KpiCard
-          Icon={ClipboardList} label="Total Permintaan"
-          value={summary?.total} loading={isLoading}
-          subtitle="Sepanjang waktu"
-          tintBg="#e7eefe" tintColor="#2563eb"
-        />
-        <KpiCard
-          Icon={Clock} label="Menunggu Review"
+          Icon={Clock} label="Menunggu"
           value={summary?.MENUNGGU_ADMIN} loading={isLoading}
-          subtitle="Sedang diproses admin"
-          tintBg="#fcefcf" tintColor="#b45309"
+          subtitle="Menunggu review admin"
+          tintBg="#fef3c7" tintColor="#b45309"
         />
         <KpiCard
           Icon={CheckCircle2} label="Disetujui"
           value={summary?.DISETUJUI_ADMIN} loading={isLoading}
-          subtitle="Siap diambil / dikirim"
+          subtitle="Disetujui, sedang diproses"
           tintBg="#dcf3e3" tintColor="#15803d"
+        />
+        <KpiCard
+          Icon={Truck} label="Di antar"
+          value={summary?.SEDANG_DIANTAR} loading={isLoading}
+          subtitle="Petugas sedang mengantar"
+          tintBg="#fef9c3" tintColor="#a16207"
         />
         <KpiCard
           Icon={PackageCheck} label="Selesai"
           value={summary?.SELESAI} loading={isLoading}
           subtitle="Permintaan tuntas"
-          tintBg="#eef1f6" tintColor="#3c4658"
+          tintBg="#f0e8de" tintColor="#6b4226"
         />
       </div>
 
       {/* Recent permintaan card */}
       <div style={{
-        background: '#fff', border: '1px solid #e4e8ee', borderRadius: '13px',
-        boxShadow: '0 1px 2px rgba(14,23,38,.05), 0 1px 3px rgba(14,23,38,.04)',
+        background: '#fff', border: '1px solid #e8ddd0', borderRadius: '13px',
+        boxShadow: '0 1px 2px rgba(42,26,10,.05), 0 1px 3px rgba(42,26,10,.04)',
       }}>
         <div style={{
-          padding: '18px 22px', borderBottom: '1px solid #eef1f5',
+          padding: '18px 22px', borderBottom: '1px solid #ede6dc',
           display: 'flex', alignItems: 'flex-start', gap: '14px',
         }}>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <h3 style={{ margin: 0, fontSize: '15.5px', fontWeight: 700, letterSpacing: '-.01em', color: '#0e1726' }}>
+            <h3 style={{ margin: 0, fontSize: '15.5px', fontWeight: 700, letterSpacing: '-.01em', color: '#2a1a0a' }}>
               Permintaan Terbaru
             </h3>
-            <p style={{ margin: '3px 0 0', fontSize: '12.5px', color: '#6b7689' }}>
+            <p style={{ margin: '3px 0 0', fontSize: '12.5px', color: '#6b5040' }}>
               {isLoading ? '...' : `${recent.length} permintaan terakhir`}
             </p>
           </div>
@@ -316,11 +339,11 @@ export default function DashboardPage() {
               display: 'inline-flex', alignItems: 'center', gap: '2px',
               padding: '6px 10px', borderRadius: '9px', border: 0,
               background: 'transparent', cursor: 'pointer',
-              fontSize: '13px', fontWeight: 500, color: '#6b7689',
+              fontSize: '13px', fontWeight: 500, color: '#6b5040',
               transition: 'background .14s, color .14s', fontFamily: 'inherit',
             }}
-            onMouseEnter={e => { e.currentTarget.style.background = '#f7f9fb'; e.currentTarget.style.color = '#0e1726' }}
-            onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#6b7689' }}
+            onMouseEnter={e => { e.currentTarget.style.background = '#f5efe7'; e.currentTarget.style.color = '#2a1a0a' }}
+            onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#6b5040' }}
           >
             Lihat semua <ChevronRight size={14} />
           </button>
@@ -332,12 +355,12 @@ export default function DashboardPage() {
           </div>
         ) : recent.length === 0 ? (
           <div style={{ padding: '40px 22px', textAlign: 'center' }}>
-            <p style={{ margin: 0, fontSize: '13.5px', color: '#98a2b3' }}>
+            <p style={{ margin: 0, fontSize: '13.5px', color: '#9e8070' }}>
               Belum ada permintaan.{' '}
               <button
                 onClick={() => navigate('/staff/barang')}
                 style={{
-                  background: 'none', border: 0, color: '#2563eb',
+                  background: 'none', border: 0, color: '#d97706',
                   fontWeight: 600, cursor: 'pointer', fontSize: '13.5px', fontFamily: 'inherit',
                 }}
               >
@@ -355,21 +378,21 @@ export default function DashboardPage() {
                 style={{
                   display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                   width: '100%', padding: '14px 22px',
-                  borderBottom: i < recent.length - 1 ? '1px solid #eef1f5' : 'none',
+                  borderBottom: i < recent.length - 1 ? '1px solid #ede6dc' : 'none',
                   background: 'transparent', border: 0, cursor: 'pointer',
                   transition: 'background .12s', textAlign: 'left', fontFamily: 'inherit',
                 }}
-                onMouseEnter={e => e.currentTarget.style.background = '#f7f9fb'}
+                onMouseEnter={e => e.currentTarget.style.background = '#f5efe7'}
                 onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
               >
                 <div>
                   <p style={{
-                    margin: 0, fontWeight: 600, fontSize: '13.5px', color: '#0e1726',
+                    margin: 0, fontWeight: 600, fontSize: '13.5px', color: '#2a1a0a',
                     fontFamily: "'JetBrains Mono', monospace",
                   }}>
                     {row.kodePermintaan}
                   </p>
-                  <p style={{ margin: '3px 0 0', fontSize: '12px', color: '#6b7689' }}>
+                  <p style={{ margin: '3px 0 0', fontSize: '12px', color: '#6b5040' }}>
                     {new Date(row.createdAt).toLocaleDateString('id-ID')}
                     {' · '}
                     {row.jumlahItem} item
@@ -386,23 +409,23 @@ export default function DashboardPage() {
 
       {/* CTA Banner */}
       <div style={{
-        background: '#fff', border: '1px solid #e4e8ee', borderRadius: '13px',
-        padding: '18px 22px', boxShadow: '0 1px 2px rgba(14,23,38,.05), 0 1px 3px rgba(14,23,38,.04)',
+        background: '#fff', border: '1px solid #e8ddd0', borderRadius: '13px',
+        padding: '18px 22px', boxShadow: '0 1px 2px rgba(42,26,10,.05), 0 1px 3px rgba(42,26,10,.04)',
         display: 'flex', alignItems: 'center', gap: '16px',
         marginTop: '8px',
       }}>
         <div style={{
           width: '40px', height: '40px', borderRadius: '10px', flexShrink: 0,
-          background: '#e7eefe', color: '#2563eb',
+          background: '#fef3c7', color: '#b45309',
           display: 'grid', placeItems: 'center',
         }}>
           <Package size={20} />
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <p style={{ margin: 0, fontWeight: 700, fontSize: '14px', color: '#0e1726' }}>
+          <p style={{ margin: 0, fontWeight: 700, fontSize: '14px', color: '#2a1a0a' }}>
             Butuh ATK baru?
           </p>
-          <p style={{ margin: '2px 0 0', fontSize: '12.5px', color: '#6b7689' }}>
+          <p style={{ margin: '2px 0 0', fontSize: '12.5px', color: '#6b5040' }}>
             Telusuri katalog dan ajukan permintaan dalam hitungan detik.
           </p>
         </div>
@@ -411,12 +434,12 @@ export default function DashboardPage() {
           style={{
             display: 'inline-flex', alignItems: 'center', gap: '6px',
             padding: '9px 16px', borderRadius: '9px', border: 0,
-            background: '#2563eb', color: '#fff', cursor: 'pointer',
+            background: '#d97706', color: '#fff', cursor: 'pointer',
             fontSize: '13px', fontWeight: 600, whiteSpace: 'nowrap', fontFamily: 'inherit',
             transition: 'background .14s',
           }}
-          onMouseEnter={e => e.currentTarget.style.background = '#1d4ed8'}
-          onMouseLeave={e => e.currentTarget.style.background = '#2563eb'}
+          onMouseEnter={e => e.currentTarget.style.background = '#b45309'}
+          onMouseLeave={e => e.currentTarget.style.background = '#d97706'}
         >
           <Package size={15} />
           Telusuri Katalog

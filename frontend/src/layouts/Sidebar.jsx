@@ -97,8 +97,8 @@ function NavItem({ item, collapsed, cartCount }) {
         )
       }
       style={({ isActive }) => ({
-        color: isActive ? '#ffffff' : '#c5cdda',
-        background: isActive ? 'rgba(255,255,255,.07)' : 'transparent',
+        color: isActive ? '#ffffff' : '#c5b49a',
+        background: isActive ? 'rgba(255,255,255,.08)' : 'transparent',
       })}
       onMouseEnter={e => {
         if (!e.currentTarget.dataset.active) {
@@ -109,22 +109,22 @@ function NavItem({ item, collapsed, cartCount }) {
       onMouseLeave={e => {
         if (!e.currentTarget.dataset.active) {
           e.currentTarget.style.background = e.currentTarget.classList.contains('active-nav')
-            ? 'rgba(255,255,255,.07)'
+            ? 'rgba(255,255,255,.08)'
             : 'transparent'
           e.currentTarget.style.color = e.currentTarget.classList.contains('active-nav')
             ? '#ffffff'
-            : '#c5cdda'
+            : '#c5b49a'
         }
       }}
     >
       {({ isActive }) => (
         <>
-          {/* Left accent bar on active — always shown, works in rail too */}
+          {/* Left accent bar — amber on active */}
           {isActive && (
             <span
               style={{
                 position: 'absolute', left: '-12px', top: '8px', bottom: '8px',
-                width: '3px', borderRadius: '0 3px 3px 0', background: '#2563eb',
+                width: '3px', borderRadius: '0 3px 3px 0', background: '#d97706',
               }}
             />
           )}
@@ -133,7 +133,7 @@ function NavItem({ item, collapsed, cartCount }) {
             style={{
               flexShrink: 0,
               opacity: isActive ? 1 : 0.82,
-              color: isActive ? '#8fb0fb' : 'currentColor',
+              color: isActive ? '#fcd34d' : 'currentColor',
             }}
           />
           {!collapsed && (
@@ -145,12 +145,12 @@ function NavItem({ item, collapsed, cartCount }) {
               <span style={{
                 position: 'absolute', top: '4px', right: '11px',
                 width: '7px', height: '7px', borderRadius: '999px',
-                background: '#2563eb', boxShadow: '0 0 0 2px #0e1421',
+                background: '#d97706', boxShadow: '0 0 0 2px #2a1a0a',
               }} />
             ) : (
               <span style={{
                 marginLeft: 'auto', fontSize: '11px', fontWeight: 700,
-                background: '#2563eb', color: '#fff',
+                background: '#d97706', color: '#fff',
                 minWidth: '19px', height: '19px', padding: '0 6px',
                 borderRadius: '999px', display: 'grid', placeItems: 'center',
                 fontFamily: "'JetBrains Mono', monospace",
@@ -173,17 +173,14 @@ export function Sidebar({ collapsed, isMobile = false, navOpen = false, onToggle
   const cartCount = cartCtx?.cart?.length ?? 0
   const nav = user?.role === 'ADMIN' ? ADMIN_NAV : STAFF_NAV
 
-  // On mobile: expanded when navOpen, rail otherwise.
-  // On desktop: use the collapsed prop.
   const effectiveCollapsed = isMobile ? !navOpen : collapsed
 
-  // On mobile + open: fixed overlay at 256px. Otherwise sticky in the grid column.
   const positionStyles = isMobile && navOpen
     ? {
         position: 'fixed', top: 0, left: 0,
         width: '256px', height: '100vh',
         zIndex: 60,
-        boxShadow: '0 24px 60px -18px rgba(14,23,38,.34)',
+        boxShadow: '0 24px 60px -18px rgba(42,26,10,.40)',
       }
     : {
         position: 'sticky', top: 0,
@@ -194,7 +191,7 @@ export function Sidebar({ collapsed, isMobile = false, navOpen = false, onToggle
   return (
     <aside
       style={{
-        backgroundColor: '#0e1421',
+        backgroundColor: '#2a1a0a',
         borderRight: '1px solid rgba(255,255,255,.07)',
         display: 'flex',
         flexDirection: 'column',
@@ -222,20 +219,20 @@ export function Sidebar({ collapsed, isMobile = false, navOpen = false, onToggle
         onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,.045)'}
         onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
       >
-        {/* Brand mark */}
+        {/* Brand mark — amber gradient */}
         <div
           style={{
             width: '34px', height: '34px', borderRadius: '9px', flexShrink: 0,
-            background: 'linear-gradient(150deg, #2563eb 0%, #4f7df3 100%)',
+            background: 'linear-gradient(150deg, #92400e 0%, #d97706 100%)',
             display: 'grid', placeItems: 'center',
             color: '#fff', fontWeight: 800, fontSize: '15px', letterSpacing: '.02em',
-            boxShadow: '0 2px 8px rgba(37,99,235,.45), inset 0 1px 0 rgba(255,255,255,.25)',
+            boxShadow: '0 2px 8px rgba(180,83,9,.50), inset 0 1px 0 rgba(255,255,255,.20)',
           }}
         >
           G
         </div>
 
-        {/* Brand text — hidden in rail */}
+        {/* Brand text */}
         <div
           style={{
             overflow: 'hidden',
@@ -249,7 +246,7 @@ export function Sidebar({ collapsed, isMobile = false, navOpen = false, onToggle
           <div style={{ color: '#fff', fontWeight: 800, fontSize: '16px', letterSpacing: '.01em', lineHeight: 1.1 }}>
             GATK
           </div>
-          <div style={{ color: '#6a748a', fontSize: '11px', fontWeight: 500, marginTop: '1px' }}>
+          <div style={{ color: '#8a7060', fontSize: '11px', fontWeight: 500, marginTop: '1px' }}>
             Gudang ATK
           </div>
         </div>
@@ -274,11 +271,11 @@ export function Sidebar({ collapsed, isMobile = false, navOpen = false, onToggle
               borderTop: gi > 0 && effectiveCollapsed ? '1px solid rgba(255,255,255,.07)' : 'none',
             }}
           >
-            {/* Group label — hidden in rail */}
+            {/* Group label */}
             {!effectiveCollapsed && group.groupLabel && (
               <div
                 style={{
-                  color: '#6a748a', fontSize: '10.5px', fontWeight: 700,
+                  color: '#8a7060', fontSize: '10.5px', fontWeight: 700,
                   letterSpacing: '.14em', textTransform: 'uppercase',
                   padding: '0 12px 8px',
                 }}
@@ -320,13 +317,13 @@ export function Sidebar({ collapsed, isMobile = false, navOpen = false, onToggle
             borderRadius: '9px',
             border: 0,
             background: 'transparent',
-            color: '#6a748a',
+            color: '#8a7060',
             cursor: 'pointer',
             transition: 'background .14s, color .14s',
             fontFamily: 'inherit',
           }}
           onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,.05)'; e.currentTarget.style.color = '#fff' }}
-          onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#6a748a' }}
+          onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#8a7060' }}
         >
           <LogOut size={effectiveCollapsed ? 20 : 18} style={{ flexShrink: 0, opacity: 0.82 }} />
           {!effectiveCollapsed && <span style={{ fontSize: '13.5px', fontWeight: 500 }}>Keluar</span>}
