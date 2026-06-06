@@ -227,7 +227,7 @@ function buildStaffPermintaanSummary(groups) {
  * }>}
  */
 export async function getStaffDashboard(pemintaId) {
-  const [statusGroups, recentRows] = await Promise.all([
+  const [statusGroups, recentRows, diantarCount] = await Promise.all([
     prisma.permintaan.groupBy({
       by: ['statusAdmin'],
       where: { pemintaId },
@@ -246,10 +246,20 @@ export async function getStaffDashboard(pemintaId) {
         items: { select: { jumlahDiminta: true } },
       },
     }),
+    // Count permintaan yang sedang aktif diantar petugas (tugas SEDANG_DIANTAR)
+    prisma.tugasPetugas.count({
+      where: {
+        statusTugas: 'SEDANG_DIANTAR',
+        permintaan: { pemintaId },
+      },
+    }),
   ]);
 
+  const summary = buildStaffPermintaanSummary(statusGroups);
+  summary.SEDANG_DIANTAR = diantarCount;
+
   return {
-    summary: buildStaffPermintaanSummary(statusGroups),
+    summary,
     recentPermintaan: recentRows.map((row) => ({
       id: row.id,
       kodePermintaan: row.kodePermintaan,

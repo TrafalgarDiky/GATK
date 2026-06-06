@@ -143,6 +143,26 @@ const permintaanListInclude = {
   },
 };
 
+/** Include khusus monitoring admin — tambah petugas agar nama tampil di tabel. */
+const permintaanMonitoringInclude = {
+  permintaan: {
+    select: {
+      id: true,
+      kodePermintaan: true,
+      statusAdmin: true,
+      peminta: {
+        select: { id: true, nama: true, divisi: true },
+      },
+      _count: {
+        select: { items: true },
+      },
+    },
+  },
+  petugas: {
+    select: { id: true, nama: true },
+  },
+};
+
 // =============================================================
 // Public API -- Read (Step 5.1a)
 // =============================================================
@@ -300,12 +320,18 @@ export async function listMonitoringTugas(query) {
       orderBy: { createdAt: 'desc' },
       skip,
       take: limit,
-      include: permintaanListInclude,
+      include: permintaanMonitoringInclude,
     }),
   ]);
 
   return {
-    items: rows.map((row) => toSafeTugasListItem(row)),
+    items: rows.map((row) => {
+      const { permintaan, petugas, ...tugas } = row;
+      const safe = toSafeTugas(tugas);
+      safe.permintaan = toSafePermintaanTugasSummary(permintaan);
+      safe.petugas = petugas ? { id: petugas.id, nama: petugas.nama } : null;
+      return safe;
+    }),
     meta: buildListMeta({ page, limit, total }),
   };
 }
