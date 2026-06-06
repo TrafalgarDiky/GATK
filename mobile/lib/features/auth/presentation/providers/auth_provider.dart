@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import '../../data/auth_repository.dart';
 import '../../data/models/user_model.dart';
+import '../../../../core/storage/secure_storage.dart';
 
 enum AuthStatus { unknown, authenticated, unauthenticated }
 
@@ -22,11 +23,21 @@ class AuthProvider extends ChangeNotifier {
   AuthProvider(this._repo);
 
   Future<void> initialize() async {
+    // Cek token dulu — kalau tidak ada, langsung login tanpa API call
+    final token = await SecureStorage.getAccessToken();
+    if (token == null) {
+      _status = AuthStatus.unauthenticated;
+      notifyListeners();
+      return;
+    }
+
+    // Token ada → verifikasi ke server
     try {
       final me = await _repo.getMe();
       _user = me;
       _status = AuthStatus.authenticated;
     } catch (_) {
+      await SecureStorage.clearTokens();
       _status = AuthStatus.unauthenticated;
     }
     notifyListeners();

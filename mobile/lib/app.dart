@@ -86,7 +86,18 @@ class _AppWithRouterState extends State<_AppWithRouter> {
         theme: AppTheme.light,
         debugShowCheckedModeBanner: false,
         home: const Scaffold(
-          body: Center(child: CircularProgressIndicator()),
+          backgroundColor: Color(0xFF0E1421),
+          body: Center(
+            child: SizedBox(
+              width: 26,
+              height: 26,
+              child: CircularProgressIndicator(
+                strokeWidth: 3,
+                color: Color(0xFF7AA2FF),
+                backgroundColor: Color(0x29FFFFFF),
+              ),
+            ),
+          ),
         ),
       );
     }

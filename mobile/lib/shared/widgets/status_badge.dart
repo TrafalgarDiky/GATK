@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../core/utils/formatters.dart';
 
 class StatusBadge extends StatelessWidget {
@@ -16,14 +17,14 @@ class StatusBadge extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: statusTugasBgColor(status),
-        borderRadius: BorderRadius.circular(large ? 8 : 6),
+        borderRadius: BorderRadius.circular(large ? 9 : 7),
       ),
       child: Text(
         statusTugasLabel(status),
-        style: TextStyle(
+        style: GoogleFonts.plusJakartaSans(
           color: statusTugasTextColor(status),
           fontSize: large ? 13 : 11,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w700,
           letterSpacing: 0.1,
         ),
       ),

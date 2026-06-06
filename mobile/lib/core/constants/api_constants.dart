@@ -5,7 +5,7 @@ class ApiConstants {
     if (kIsWeb) return 'http://localhost:3000/api/v1';
     // Android emulator → 10.0.2.2
     // Real device     → IP PC kamu, misal 192.168.1.5
-    return 'http://192.168.1.18:3000/api/v1';
+    return 'http://192.168.1.2:3000/api/v1';
   }
 
   // Auth

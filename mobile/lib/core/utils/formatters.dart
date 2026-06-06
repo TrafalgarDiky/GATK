@@ -36,8 +36,8 @@ String formatTimeAgo(String isoString) {
 
 String statusTugasLabel(String status) {
   const labels = {
-    'MENUNGGU': 'Menunggu',
-    'DIAMBIL': 'Diambil',
+    'MENUNGGU': 'Tersedia',
+    'DIAMBIL': 'Diproses',
     'SEDANG_DIANTAR': 'Sedang Diantar',
     'SELESAI': 'Selesai',
   };

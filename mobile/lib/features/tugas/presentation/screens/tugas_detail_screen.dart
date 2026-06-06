@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../providers/tugas_provider.dart';
 import '../../data/models/tugas_model.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
@@ -33,10 +34,8 @@ class _TugasDetailScreenState extends State<TugasDetailScreen> {
       _loading = true;
       _loadError = null;
     });
-
     try {
-      final result =
-          await context.read<TugasProvider>().getDetail(widget.id);
+      final result = await context.read<TugasProvider>().getDetail(widget.id);
       if (mounted) {
         setState(() {
           _tugas = result;
@@ -57,16 +56,36 @@ class _TugasDetailScreenState extends State<TugasDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppTheme.surface,
       appBar: AppBar(
-        title: const Text('Detail Tugas'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded),
-          onPressed: () => context.pop(),
+        backgroundColor: AppTheme.cardBg,
+        elevation: 0,
+        scrolledUnderElevation: 1,
+        shadowColor: AppTheme.divider,
+        leading: GestureDetector(
+          onTap: () => context.pop(),
+          child: Container(
+            margin: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: AppTheme.surface2,
+              borderRadius: BorderRadius.circular(11),
+              border: Border.all(color: AppTheme.divider),
+            ),
+            child: const Icon(Icons.arrow_back_ios_new_rounded,
+                size: 18, color: AppTheme.textPrimary),
+          ),
+        ),
+        title: Text(
+          'Detail Tugas',
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+            color: AppTheme.textPrimary,
+          ),
         ),
       ),
       body: _buildBody(),
-      bottomNavigationBar:
-          _tugas != null ? _buildActionBar(_tugas!) : null,
+      bottomNavigationBar: _tugas != null ? _buildActionBar(_tugas!) : null,
     );
   }
 
@@ -84,12 +103,14 @@ class _TugasDetailScreenState extends State<TugasDetailScreen> {
                 color: AppTheme.textSecondary, size: 48),
             const SizedBox(height: 12),
             Text(_loadError ?? 'Tugas tidak ditemukan.',
-                style:
-                    const TextStyle(color: AppTheme.textSecondary)),
+                style: GoogleFonts.plusJakartaSans(
+                    color: AppTheme.textSecondary)),
             const SizedBox(height: 16),
-            OutlinedButton(
-              onPressed: _loadDetail,
-              child: const Text('Coba Lagi'),
+            SizedBox(
+              width: 140,
+              child: OutlinedButton(
+                  onPressed: _loadDetail,
+                  child: const Text('Coba Lagi')),
             ),
           ],
         ),
@@ -100,7 +121,7 @@ class _TugasDetailScreenState extends State<TugasDetailScreen> {
     final permintaan = tugas.permintaan;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -108,13 +129,12 @@ class _TugasDetailScreenState extends State<TugasDetailScreen> {
           Consumer<TugasProvider>(
             builder: (_, provider, __) => provider.actionError != null
                 ? Container(
-                    margin: const EdgeInsets.only(bottom: 16),
-                    padding: const EdgeInsets.all(14),
+                    margin: const EdgeInsets.only(bottom: 14),
+                    padding: const EdgeInsets.all(13),
                     decoration: BoxDecoration(
                       color: const Color(0xFFFEF2F2),
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                          color: const Color(0xFFFECACA)),
+                      border: Border.all(color: const Color(0xFFFECACA)),
                     ),
                     child: Row(
                       children: [
@@ -122,19 +142,14 @@ class _TugasDetailScreenState extends State<TugasDetailScreen> {
                             color: AppTheme.error, size: 18),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: Text(
-                            provider.actionError!,
-                            style: const TextStyle(
-                                color: AppTheme.error,
-                                fontSize: 13),
-                          ),
+                          child: Text(provider.actionError!,
+                              style: GoogleFonts.plusJakartaSans(
+                                  color: AppTheme.error, fontSize: 13)),
                         ),
                         GestureDetector(
-                          onTap: () =>
-                              provider.clearActionError(),
+                          onTap: () => provider.clearActionError(),
                           child: const Icon(Icons.close_rounded,
-                              size: 16,
-                              color: AppTheme.error),
+                              size: 16, color: AppTheme.error),
                         ),
                       ],
                     ),
@@ -142,108 +157,256 @@ class _TugasDetailScreenState extends State<TugasDetailScreen> {
                 : const SizedBox.shrink(),
           ),
 
-          // Status card
-          Container(
-            padding: const EdgeInsets.all(16),
+          // Hero card
+          _buildHeroCard(tugas, permintaan),
+          const SizedBox(height: 12),
+
+          // Note box if catatan exists
+          // (Backend doesn't have catatan in permintaan, skip)
+
+          // Items section
+          if (permintaan?.items != null &&
+              permintaan!.items!.isNotEmpty) ...[
+            _SectionHead(
+              title: 'Daftar Barang',
+              trailing: '${permintaan.items!.length} item',
+            ),
+            const SizedBox(height: 10),
+            _buildItemsCard(permintaan.items!),
+            const SizedBox(height: 12),
+          ],
+
+          // Timestamps
+          _buildInfoCard(
+            title: 'Waktu',
+            rows: [
+              _InfoEntry(label: 'Dibuat', value: formatDateTime(tugas.createdAt)),
+              _InfoEntry(label: 'Diperbarui', value: formatDateTime(tugas.updatedAt)),
+            ],
+          ),
+
+          const SizedBox(height: 100),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeroCard(TugasModel tugas, PermintaanSummary? permintaan) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppTheme.cardBg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppTheme.divider),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0D0E1726),
+            blurRadius: 4,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Top: kode + status + priority indicator
+          Row(
+            children: [
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                decoration: BoxDecoration(
+                  color: AppTheme.accentSoft,
+                  borderRadius: BorderRadius.circular(7),
+                ),
+                child: Text(
+                  permintaan?.kodePermintaan ?? '—',
+                  style: GoogleFonts.jetBrainsMono(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.accentInk,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 9),
+              StatusBadge(status: tugas.statusTugas, large: true),
+            ],
+          ),
+          const SizedBox(height: 14),
+
+          // Info list
+          if (permintaan != null) ...[
+            _InfoRow(
+              icon: _Avatar(name: permintaan.peminta.nama),
+              label: 'Peminta',
+              value: permintaan.peminta.nama,
+            ),
+            _InfoRow(
+              icon: _iconBox(Icons.business_outlined),
+              label: 'Divisi & Lokasi',
+              value: tugas.lokasiTujuan != null
+                  ? '${permintaan.peminta.divisi} · ${tugas.lokasiTujuan}'
+                  : permintaan.peminta.divisi,
+            ),
+            _InfoRow(
+              icon: _iconBox(Icons.inventory_2_outlined),
+              label: 'Total Barang',
+              value: permintaan.jumlahItem != null
+                  ? '${permintaan.jumlahItem} item'
+                  : '—',
+              isLast: true,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildItemsCard(List<PermintaanItemModel> items) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppTheme.cardBg,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppTheme.divider),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0D0E1726),
+            blurRadius: 3,
+            offset: Offset(0, 1),
+          ),
+        ],
+      ),
+      child: Column(
+        children: items.asMap().entries.map((entry) {
+          final i = entry.key;
+          final item = entry.value;
+          final qty = item.jumlahDisetujui ?? item.jumlahDiminta;
+          return Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
             decoration: BoxDecoration(
-              color: AppTheme.cardBg,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppTheme.divider),
+              border: i < items.length - 1
+                  ? const Border(
+                      bottom: BorderSide(color: AppTheme.divider2))
+                  : null,
             ),
             child: Row(
               children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: AppTheme.surface2,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppTheme.divider),
+                  ),
+                  child: Center(
+                    child: Text(
+                      '${i + 1}',
+                      style: GoogleFonts.jetBrainsMono(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.textSecondary,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Status Tugas',
-                        style: Theme.of(context).textTheme.bodySmall,
+                        item.barang.namaBarang,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.textPrimary,
+                        ),
                       ),
-                      const SizedBox(height: 6),
-                      StatusBadge(
-                          status: tugas.statusTugas, large: true),
+                      Text(
+                        item.barang.kodeBarang,
+                        style: GoogleFonts.jetBrainsMono(
+                          fontSize: 11.5,
+                          color: AppTheme.textSecondary,
+                        ),
+                      ),
                     ],
                   ),
                 ),
-                if (tugas.lokasiTujuan != null) ...[
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text('Lokasi',
-                          style: Theme.of(context).textTheme.bodySmall),
-                      const SizedBox(height: 6),
-                      Row(
-                        children: [
-                          const Icon(Icons.location_on_outlined,
-                              size: 14,
-                              color: AppTheme.primary),
-                          const SizedBox(width: 4),
-                          Text(
-                            tugas.lokasiTujuan!,
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleMedium
-                                ?.copyWith(fontSize: 13),
-                          ),
-                        ],
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      '$qty ${item.barang.satuan}',
+                      style: GoogleFonts.jetBrainsMono(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        color: AppTheme.primary,
                       ),
-                    ],
-                  ),
-                ],
+                    ),
+                    if (item.jumlahDisetujui != null)
+                      Text(
+                        'diminta: ${item.jumlahDiminta}',
+                        style: GoogleFonts.jetBrainsMono(
+                          fontSize: 10,
+                          color: AppTheme.textSecondary,
+                        ),
+                      ),
+                  ],
+                ),
               ],
             ),
-          ),
+          );
+        }).toList(),
+      ),
+    );
+  }
 
+  Widget _buildInfoCard({
+    required String title,
+    required List<_InfoEntry> rows,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppTheme.cardBg,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppTheme.divider),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title,
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: AppTheme.textSecondary,
+              )),
           const SizedBox(height: 12),
-
-          // Permintaan info
-          if (permintaan != null) ...[
-            _InfoCard(
-              title: 'Informasi Permintaan',
-              children: [
-                _InfoRow(
-                    label: 'Kode',
-                    value: permintaan.kodePermintaan),
-                _InfoRow(
-                    label: 'Peminta',
-                    value: permintaan.peminta.nama),
-                _InfoRow(
-                    label: 'Divisi',
-                    value: permintaan.peminta.divisi),
-                _InfoRow(
-                    label: 'Status Admin',
-                    value: permintaan.statusAdmin),
-                if (permintaan.jumlahItem != null)
-                  _InfoRow(
-                      label: 'Jumlah Item',
-                      value: '${permintaan.jumlahItem} item'),
-              ],
-            ),
-            const SizedBox(height: 12),
-          ],
-
-          // Items list
-          if (permintaan?.items != null &&
-              permintaan!.items!.isNotEmpty) ...[
-            _ItemsCard(items: permintaan.items!),
-            const SizedBox(height: 12),
-          ],
-
-          // Timestamps
-          _InfoCard(
-            title: 'Waktu',
-            children: [
-              _InfoRow(
-                  label: 'Dibuat',
-                  value: formatDateTime(tugas.createdAt)),
-              _InfoRow(
-                  label: 'Diperbarui',
-                  value: formatDateTime(tugas.updatedAt)),
-            ],
-          ),
-
-          const SizedBox(height: 100),
+          ...rows.map((r) => Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: 100,
+                      child: Text(r.label,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 12,
+                            color: AppTheme.textSecondary,
+                          )),
+                    ),
+                    Expanded(
+                      child: Text(r.value,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: AppTheme.textPrimary,
+                          )),
+                    ),
+                  ],
+                ),
+              )),
         ],
       ),
     );
@@ -262,12 +425,18 @@ class _TugasDetailScreenState extends State<TugasDetailScreen> {
             height: 80,
             color: AppTheme.cardBg,
             padding: const EdgeInsets.all(16),
-            child: const Row(
+            child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                CircularProgressIndicator(),
-                SizedBox(width: 16),
-                Text('Memproses...'),
+                const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+                const SizedBox(width: 16),
+                Text('Memproses...',
+                    style: GoogleFonts.plusJakartaSans(
+                        color: AppTheme.textSecondary)),
               ],
             ),
           );
@@ -289,8 +458,7 @@ class _TugasDetailScreenState extends State<TugasDetailScreen> {
                 .entries
                 .map((e) => Expanded(
                       child: Padding(
-                        padding: EdgeInsets.only(
-                            left: e.key == 0 ? 0 : 8),
+                        padding: EdgeInsets.only(left: e.key == 0 ? 0 : 8),
                         child: e.value,
                       ),
                     ))
@@ -321,6 +489,7 @@ class _TugasDetailScreenState extends State<TugasDetailScreen> {
             style: OutlinedButton.styleFrom(
               foregroundColor: AppTheme.error,
               side: const BorderSide(color: AppTheme.error),
+              minimumSize: const Size(0, 50),
             ),
             onPressed: () => _onRelease(provider),
           ),
@@ -337,7 +506,7 @@ class _TugasDetailScreenState extends State<TugasDetailScreen> {
             icon: const Icon(Icons.check_circle_rounded, size: 18),
             label: const Text('Selesaikan'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF059669),
+              backgroundColor: AppTheme.ok,
             ),
             onPressed: () => _onComplete(provider),
           ),
@@ -364,7 +533,6 @@ class _TugasDetailScreenState extends State<TugasDetailScreen> {
       'Tugas akan dikembalikan ke antrian. Yakin?',
     );
     if (!confirm || !mounted) return;
-
     final result = await provider.releaseTugas(widget.id);
     if (result != null && mounted) {
       setState(() => _tugas = result);
@@ -380,7 +548,7 @@ class _TugasDetailScreenState extends State<TugasDetailScreen> {
     if (result != null && mounted) {
       setState(() => _tugas = result);
       provider.loadMyTugas();
-      _showSnack('Status diperbarui: Sedang Diantar.');
+      _showSnack('Status: Sedang Diantar.');
     }
   }
 
@@ -390,7 +558,6 @@ class _TugasDetailScreenState extends State<TugasDetailScreen> {
       'Konfirmasi bahwa barang telah diterima penerima. Aksi ini tidak dapat dibatalkan.',
     );
     if (!confirm || !mounted) return;
-
     final result = await provider.completeTugas(widget.id);
     if (result != null && mounted) {
       setState(() => _tugas = result);
@@ -405,8 +572,10 @@ class _TugasDetailScreenState extends State<TugasDetailScreen> {
     final result = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(title),
-        content: Text(message),
+        title: Text(title,
+            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
+        content: Text(message,
+            style: GoogleFonts.plusJakartaSans(color: AppTheme.textSecondary)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -425,10 +594,11 @@ class _TugasDetailScreenState extends State<TugasDetailScreen> {
   void _showSnack(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(message),
+        content: Text(message,
+            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
         behavior: SnackBarBehavior.floating,
-        shape:
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        backgroundColor: AppTheme.textPrimary,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
       ),
     );
   }
@@ -436,62 +606,95 @@ class _TugasDetailScreenState extends State<TugasDetailScreen> {
 
 // Helper widgets
 
-class _InfoCard extends StatelessWidget {
-  final String title;
-  final List<Widget> children;
-
-  const _InfoCard({required this.title, required this.children});
+class _Avatar extends StatelessWidget {
+  final String name;
+  const _Avatar({required this.name});
 
   @override
   Widget build(BuildContext context) {
+    final parts = name.trim().split(RegExp(r'\s+'));
+    final initials = parts.length >= 2
+        ? '${parts[0][0]}${parts[1][0]}'.toUpperCase()
+        : name.isNotEmpty
+            ? name[0].toUpperCase()
+            : '?';
     return Container(
-      padding: const EdgeInsets.all(16),
+      width: 34,
+      height: 34,
       decoration: BoxDecoration(
-        color: AppTheme.cardBg,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.divider),
+        gradient: const LinearGradient(
+          colors: [AppTheme.primary, Color(0xFF4F7DF3)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(9),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleMedium
-                  ?.copyWith(fontSize: 13, color: AppTheme.textSecondary)),
-          const SizedBox(height: 12),
-          ...children,
-        ],
+      child: Center(
+        child: Text(
+          initials,
+          style: GoogleFonts.plusJakartaSans(
+            color: Colors.white,
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
       ),
     );
   }
 }
 
+Widget _iconBox(IconData icon) {
+  return Container(
+    width: 34,
+    height: 34,
+    decoration: BoxDecoration(
+      color: AppTheme.surface2,
+      borderRadius: BorderRadius.circular(9),
+    ),
+    child: Icon(icon, size: 17, color: AppTheme.textInk2),
+  );
+}
+
 class _InfoRow extends StatelessWidget {
+  final Widget icon;
   final String label;
   final String value;
+  final bool isLast;
 
-  const _InfoRow({required this.label, required this.value});
+  const _InfoRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.isLast = false,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 11),
+      decoration: isLast
+          ? null
+          : const BoxDecoration(
+              border: Border(bottom: BorderSide(color: AppTheme.divider2))),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 110,
-            child: Text(label,
-                style: Theme.of(context).textTheme.bodySmall),
-          ),
+          icon,
+          const SizedBox(width: 12),
           Expanded(
-            child: Text(
-              value,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodyMedium
-                  ?.copyWith(fontWeight: FontWeight.w500),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label,
+                    style: GoogleFonts.plusJakartaSans(
+                        fontSize: 11.5, color: AppTheme.textSecondary)),
+                const SizedBox(height: 1),
+                Text(value,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.textPrimary,
+                    )),
+              ],
             ),
           ),
         ],
@@ -500,111 +703,37 @@ class _InfoRow extends StatelessWidget {
   }
 }
 
-class _ItemsCard extends StatelessWidget {
-  final List<PermintaanItemModel> items;
+class _InfoEntry {
+  final String label;
+  final String value;
+  const _InfoEntry({required this.label, required this.value});
+}
 
-  const _ItemsCard({required this.items});
+class _SectionHead extends StatelessWidget {
+  final String title;
+  final String? trailing;
+
+  const _SectionHead({required this.title, this.trailing});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppTheme.cardBg,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.divider),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Daftar Barang (${items.length} item)',
-            style: Theme.of(context)
-                .textTheme
-                .titleMedium
-                ?.copyWith(fontSize: 13, color: AppTheme.textSecondary),
-          ),
-          const SizedBox(height: 12),
-          ...items.asMap().entries.map((e) {
-            final i = e.key;
-            final item = e.value;
-            return Column(
-              children: [
-                if (i > 0)
-                  const Divider(height: 16),
-                Row(
-                  children: [
-                    Container(
-                      width: 28,
-                      height: 28,
-                      decoration: BoxDecoration(
-                        color: AppTheme.surface,
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: AppTheme.divider),
-                      ),
-                      child: Center(
-                        child: Text(
-                          '${i + 1}',
-                          style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: AppTheme.textSecondary),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            item.barang.namaBarang,
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodyMedium
-                                ?.copyWith(
-                                    fontWeight: FontWeight.w500),
-                          ),
-                          Text(
-                            item.barang.kodeBarang,
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodySmall,
-                          ),
-                        ],
-                      ),
-                    ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          item.jumlahDisetujui != null
-                              ? '${item.jumlahDisetujui} ${item.barang.satuan}'
-                              : '${item.jumlahDiminta} ${item.barang.satuan}',
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleMedium
-                              ?.copyWith(
-                                  fontSize: 13,
-                                  color: AppTheme.primary),
-                        ),
-                        if (item.jumlahDisetujui != null)
-                          Text(
-                            'diminta: ${item.jumlahDiminta}',
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodySmall
-                                ?.copyWith(fontSize: 10),
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
-              ],
-            );
-          }),
+    return Row(
+      children: [
+        Text(title,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 14.5,
+              fontWeight: FontWeight.w700,
+              color: AppTheme.textPrimary,
+            )),
+        if (trailing != null) ...[
+          const SizedBox(width: 8),
+          Text(trailing!,
+              style: GoogleFonts.jetBrainsMono(
+                fontSize: 12,
+                color: AppTheme.textSecondary,
+              )),
         ],
-      ),
+      ],
     );
   }
 }
