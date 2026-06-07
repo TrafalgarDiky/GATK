@@ -22,6 +22,10 @@ const envSchema = z.object({
   // Upload
   UPLOAD_MAX_SIZE: z.coerce.number().int().positive().default(5242880),
   UPLOAD_DIR: z.string().default('uploads'),
+
+  // Firebase Cloud Messaging (opsional — push notification)
+  // Isi dengan JSON string dari Firebase Console → Project Settings → Service Accounts
+  FIREBASE_SERVICE_ACCOUNT_JSON: z.string().optional(),
 });
 
 /**

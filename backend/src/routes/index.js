@@ -9,6 +9,7 @@ import permintaanRoutes from './permintaan.routes.js';
 import tugasRoutes from './tugas.routes.js';
 import dashboardRoutes from './dashboard.routes.js';
 import laporanRoutes from './laporan.routes.js';
+import notifikasiRoutes from './notifikasi.routes.js';
 import { authenticate } from '../middlewares/authenticate.js';
 import { requireActiveAccount } from '../middlewares/require-active-account.js';
 import { requirePasswordFresh } from '../middlewares/require-password-fresh.js';
@@ -43,6 +44,7 @@ router.use('/permintaan', permintaanRoutes);
 router.use('/tugas', tugasRoutes);
 router.use('/dashboard', dashboardRoutes);
 router.use('/laporan', laporanRoutes);
+router.use('/notifikasi', notifikasiRoutes);
 
 /**
  * DEV/TEST ONLY -- endpoint dummy untuk manual test chain middleware Step 2.3.4.

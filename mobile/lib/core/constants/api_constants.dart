@@ -28,4 +28,7 @@ class ApiConstants {
   static String tugasRelease(String id) => '/tugas/$id/release';
   static String tugasStartDeliver(String id) => '/tugas/$id/start-deliver';
   static String tugasComplete(String id) => '/tugas/$id/complete';
+
+  // Notifikasi (FCM device token)
+  static const String deviceToken = '/notifikasi/device-token';
 }

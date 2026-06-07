@@ -247,15 +247,15 @@ class _TugasDetailScreenState extends State<TugasDetailScreen> {
               value: tugas.lokasiTujuan != null
                   ? '${permintaan.peminta.divisi} · ${tugas.lokasiTujuan}'
                   : permintaan.peminta.divisi,
+              isLast: permintaan.jumlahItem == null,
             ),
-            _InfoRow(
-              icon: _iconBox(Icons.inventory_2_outlined),
-              label: 'Total Barang',
-              value: permintaan.jumlahItem != null
-                  ? '${permintaan.jumlahItem} item'
-                  : '—',
-              isLast: true,
-            ),
+            if (permintaan.jumlahItem != null)
+              _InfoRow(
+                icon: _iconBox(Icons.inventory_2_outlined),
+                label: 'Total Barang',
+                value: '${permintaan.jumlahItem} item',
+                isLast: true,
+              ),
           ],
         ],
       ),

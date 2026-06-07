@@ -16,7 +16,7 @@ const baseInput = {
   transition: 'border-color .14s, box-shadow .14s',
 }
 
-function onfocus(e) { e.target.style.borderColor = '#2563eb'; e.target.style.boxShadow = '0 0 0 3px rgba(37,99,235,.13)' }
+function onfocus(e) { e.target.style.borderColor = '#d97706'; e.target.style.boxShadow = '0 0 0 3px rgba(217,119,6,.13)' }
 function onblur(e)  { e.target.style.borderColor = '#e4e8ee'; e.target.style.boxShadow = 'none' }
 
 function InputWrap({ icon, children }) {
@@ -58,12 +58,12 @@ function PrimaryBtn({ loading, label, loadingLabel }) {
   return (
     <button type="submit" disabled={loading} style={{
       width: '100%', height: 48, borderRadius: 12, border: 'none',
-      background: loading ? '#98a2b3' : '#2563eb', color: '#fff',
+      background: loading ? '#98a2b3' : '#d97706', color: '#fff',
       fontSize: 13.5, fontWeight: 700, cursor: loading ? 'not-allowed' : 'pointer',
       transition: 'background .15s', fontFamily: 'inherit',
     }}
-      onMouseEnter={e => !loading && (e.currentTarget.style.background = '#1d4fd7')}
-      onMouseLeave={e => !loading && (e.currentTarget.style.background = '#2563eb')}
+      onMouseEnter={e => !loading && (e.currentTarget.style.background = '#b45309')}
+      onMouseLeave={e => !loading && (e.currentTarget.style.background = '#d97706')}
     >
       {loading ? loadingLabel : label}
     </button>
@@ -137,9 +137,9 @@ export default function AuthPage({ initialMode = 'login' }) {
     <div style={{
       minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 28,
       background:
-        `radial-gradient(760px 520px at 12% 0%, rgba(37,99,235,.07), transparent 60%),
-         radial-gradient(760px 560px at 100% 100%, rgba(79,125,243,.05), transparent 55%),
-         #ffffff`,
+        `radial-gradient(760px 520px at 12% 0%, rgba(217,119,6,.08), transparent 60%),
+         radial-gradient(760px 560px at 100% 100%, rgba(180,83,9,.06), transparent 55%),
+         #f3f1ec`,
     }}>
       <div style={{
         position: 'relative', width: 920, maxWidth: '100%', minHeight: 600,
@@ -189,7 +189,7 @@ export default function AuthPage({ initialMode = 'login' }) {
             <div style={{ display: 'flex', alignItems: 'center', margin: '4px 0 18px' }}>
               <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, color: '#6b7689', cursor: 'pointer' }}>
                 <input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)}
-                  style={{ width: 15, height: 15, accentColor: '#2563eb' }} />
+                  style={{ width: 15, height: 15, accentColor: '#d97706' }} />
                 Ingat saya
               </label>
             </div>
@@ -260,10 +260,10 @@ export default function AuthPage({ initialMode = 'login' }) {
                     <span style={{
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
                       height: 40, borderRadius: 9, fontSize: 12.5, fontWeight: 600,
-                      border: rRole === r ? '1px solid #2563eb' : '1px solid #e4e8ee',
-                      background: rRole === r ? '#e7eefe' : '#fff',
-                      color: rRole === r ? '#1c46c4' : '#3c4658',
-                      boxShadow: rRole === r ? '0 0 0 3px rgba(37,99,235,.12)' : 'none',
+                      border: rRole === r ? '1px solid #d97706' : '1px solid #e4e8ee',
+                      background: rRole === r ? '#fef3c7' : '#fff',
+                      color: rRole === r ? '#92400e' : '#3c4658',
+                      boxShadow: rRole === r ? '0 0 0 3px rgba(217,119,6,.13)' : 'none',
                       transition: 'border-color .14s, background .14s, color .14s',
                     }}>
                       {r}
@@ -303,7 +303,7 @@ export default function AuthPage({ initialMode = 'login' }) {
           {/* Inner: 200% wide so both panels fit side by side */}
           <div style={{
             position: 'relative', left: '-100%', width: '200%', height: '100%',
-            background: 'linear-gradient(135deg, #14306e 0%, #1d4fd7 48%, #3f74f0 100%)',
+            background: 'linear-gradient(135deg, #1a1208 0%, #2d1a0a 50%, #7c4218 100%)',
             transform: isReg ? 'translateX(50%)' : 'translateX(0)',
             transition: tf,
           }}>

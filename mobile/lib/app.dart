@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'core/network/api_client.dart';
-import 'core/storage/secure_storage.dart';
+import 'core/services/fcm_service.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/data/auth_repository.dart';
 import 'features/auth/presentation/providers/auth_provider.dart';
@@ -24,6 +24,7 @@ class _GatkAppState extends State<GatkApp> {
   late final TugasProvider _tugasProvider;
   late final DashboardProvider _dashboardProvider;
   late final AuthRepository _authRepository;
+  late final FcmService _fcmService;
 
   @override
   void initState() {
@@ -32,13 +33,17 @@ class _GatkAppState extends State<GatkApp> {
     _apiClient = ApiClient();
 
     _authRepository = AuthRepository(_apiClient);
-    _authProvider = AuthProvider(_authRepository);
+    _fcmService = FcmService(_apiClient);
+    _authProvider = AuthProvider(_authRepository, _fcmService);
 
     // Wire up auth failure callback: when token refresh fails, force logout
     _apiClient.onAuthFailed = _authProvider.handleAuthFailure;
 
     _tugasProvider = TugasProvider(TugasRepository(_apiClient));
     _dashboardProvider = DashboardProvider(DashboardRepository(_apiClient));
+
+    // Init FCM permission + foreground listener
+    _fcmService.init();
   }
 
   @override
@@ -49,6 +54,7 @@ class _GatkAppState extends State<GatkApp> {
         ChangeNotifierProvider.value(value: _tugasProvider),
         ChangeNotifierProvider.value(value: _dashboardProvider),
         Provider.value(value: _authRepository),
+        Provider.value(value: _fcmService),
       ],
       child: _AppWithRouter(authProvider: _authProvider),
     );

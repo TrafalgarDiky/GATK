@@ -12,6 +12,7 @@
 
 import prisma from '../config/prisma.js';
 import { AppError } from '../utils/app-error.js';
+import { notifyPetugasTugusBaru } from './fcm.service.js';
 
 /** TTL lock review admin — 15 menit (locked L1). */
 export const PERMINTAAN_LOCK_TTL_MS = 15 * 60 * 1000;
@@ -706,6 +707,10 @@ export async function unlockPermintaan(permintaanId, adminId) {
  * @param {string} adminId
  */
 export async function approvePermintaan(permintaanId, adminId) {
+  // Ditangkap di dalam transaksi, dipakai untuk FCM setelah commit.
+  let _kodePermintaan = permintaanId;
+  let _lokasiTujuan = '-';
+
   await prisma.$transaction(async (tx) => {
     const permintaan = await tx.permintaan.findUnique({
       where: { id: permintaanId },
@@ -717,6 +722,9 @@ export async function approvePermintaan(permintaanId, adminId) {
 
     assertPermintaanPendingAdmin(permintaan);
     assertAdminHoldsActiveLock(permintaan, adminId);
+
+    _kodePermintaan = permintaan.kodePermintaan;
+    _lokasiTujuan = permintaan.peminta.divisi;
 
     for (const item of permintaan.items) {
       const barang = await tx.barang.findUnique({
@@ -776,6 +784,9 @@ export async function approvePermintaan(permintaanId, adminId) {
       },
     });
   });
+
+  // Kirim push notification ke semua PETUGAS aktif (non-fatal — tidak rollback approve)
+  notifyPetugasTugusBaru(_kodePermintaan, _lokasiTujuan).catch(() => null);
 
   return loadPermintaanDetailForResponse(prisma, permintaanId);
 }

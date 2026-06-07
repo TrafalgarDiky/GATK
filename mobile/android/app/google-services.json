@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "524942409460",
+    "project_id": "com-gatk-mobile",
+    "storage_bucket": "com-gatk-mobile.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:524942409460:android:4b0fabcc821bb4d04ce8a1",
+        "android_client_info": {
+          "package_name": "com.gatk.mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC5gFb_4_NQ00_A5RUgRJGoU5B07FuRGL0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

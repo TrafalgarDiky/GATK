@@ -2,11 +2,13 @@ import 'package:flutter/foundation.dart';
 import '../../data/auth_repository.dart';
 import '../../data/models/user_model.dart';
 import '../../../../core/storage/secure_storage.dart';
+import '../../../../core/services/fcm_service.dart';
 
 enum AuthStatus { unknown, authenticated, unauthenticated }
 
 class AuthProvider extends ChangeNotifier {
   final AuthRepository _repo;
+  final FcmService _fcm;
 
   AuthStatus _status = AuthStatus.unknown;
   UserModel? _user;
@@ -20,7 +22,7 @@ class AuthProvider extends ChangeNotifier {
   bool get isAuthenticated => _status == AuthStatus.authenticated;
   bool get mustChangePassword => _user?.mustChangePassword ?? false;
 
-  AuthProvider(this._repo);
+  AuthProvider(this._repo, this._fcm);
 
   Future<void> initialize() async {
     // Cek token dulu — kalau tidak ada, langsung login tanpa API call
@@ -36,6 +38,8 @@ class AuthProvider extends ChangeNotifier {
       final me = await _repo.getMe();
       _user = me;
       _status = AuthStatus.authenticated;
+      // Re-register FCM token (mungkin token berubah sejak login terakhir)
+      _fcm.registerToken();
     } catch (_) {
       await SecureStorage.clearTokens();
       _status = AuthStatus.unauthenticated;
@@ -53,6 +57,8 @@ class AuthProvider extends ChangeNotifier {
       _status = AuthStatus.authenticated;
       _loading = false;
       notifyListeners();
+      // Daftarkan FCM token ke backend (non-blocking)
+      _fcm.registerToken();
       return true;
     } catch (e) {
       _errorMessage = _parseError(e);
@@ -64,6 +70,8 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<void> logout() async {
+    // Hapus FCM token dari backend sebelum logout
+    await _fcm.unregisterToken();
     await _repo.logout();
     _user = null;
     _status = AuthStatus.unauthenticated;
