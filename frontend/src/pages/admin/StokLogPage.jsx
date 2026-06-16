@@ -184,9 +184,12 @@ export default function StokLogPage() {
       ),
     },
     {
-      key: 'referensiId', header: 'Referensi',
-      render: v => (
-        <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '12.5px', color: '#6b7689' }}>
+      key: 'referensiLabel', header: 'Referensi',
+      render: (v, row) => (
+        <span style={{
+          fontSize: '12.5px', color: '#6b7689',
+          fontFamily: row.jenis === 'PERMINTAAN_DISETUJUI' ? "'JetBrains Mono', monospace" : 'inherit',
+        }}>
           {v ?? '—'}
         </span>
       ),

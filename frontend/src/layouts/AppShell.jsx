@@ -6,10 +6,12 @@ import { useAuth } from '@/hooks/useAuth'
 import { useCart } from '@/contexts/CartContext'
 import { cn } from '@/lib/utils'
 import { NotificationBell } from '@/components/shared/NotificationBell'
+import { PageTitleProvider, usePageTitle } from '@/contexts/PageTitleContext'
 
 const MOBILE_BP = 860
 
-export function AppShell({ children }) {
+function AppShellInner({ children }) {
+  const { state: pageTitle } = usePageTitle()
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
@@ -105,7 +107,28 @@ export function AppShell({ children }) {
             borderColor: '#e8ddd0',
           }}
         >
-          <div className="flex-1" />
+          {/* Page title */}
+          <div style={{ flex: 1, minWidth: 0 }}>
+            {pageTitle.title && (
+              <>
+                <h1 style={{
+                  margin: 0, fontSize: '16px', fontWeight: 700,
+                  color: '#0e1726', letterSpacing: '-0.01em', lineHeight: 1.2,
+                  whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+                }}>
+                  {pageTitle.title}
+                </h1>
+                {pageTitle.subtitle && (
+                  <p style={{
+                    margin: 0, fontSize: '11.5px', color: '#9aa3b0',
+                    whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+                  }}>
+                    {pageTitle.subtitle}
+                  </p>
+                )}
+              </>
+            )}
+          </div>
 
           {/* Cart icon — Staff only */}
           {user?.role === 'STAFF' && (
@@ -252,5 +275,13 @@ export function AppShell({ children }) {
         </div>
       </div>
     </div>
+  )
+}
+
+export function AppShell({ children }) {
+  return (
+    <PageTitleProvider>
+      <AppShellInner>{children}</AppShellInner>
+    </PageTitleProvider>
   )
 }

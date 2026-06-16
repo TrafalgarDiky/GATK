@@ -26,8 +26,13 @@ export function createApp() {
   // Security headers otomatis (14+ header: X-Frame-Options, dll)
   app.use(helmet());
 
-  // Izinkan semua origin (permissive untuk development)
-  app.use(cors());
+  const allowedOrigins = [
+    'http://localhost:5173',
+    'http://localhost:4173',
+    process.env.FRONTEND_URL,
+  ].filter(Boolean);
+
+  app.use(cors({ origin: allowedOrigins, credentials: true }));
 
   // Parse request body JSON dan form, max 5mb
   app.use(express.json({ limit: '5mb' }));

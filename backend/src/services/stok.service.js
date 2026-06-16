@@ -55,6 +55,7 @@ export function toSafeLogStok(record) {
     stokSesudah: record.stokSesudah ?? null,
     jenis: record.jenis,
     referensiId: record.referensiId,
+    referensiLabel: record.referensiLabel ?? null,
     keterangan: record.keterangan,
     adminId: record.adminId,
     // Relations (populated when listStokLog includes them)
@@ -338,8 +339,46 @@ export async function listStokLog(query) {
     }),
   ]);
 
+  // Batch-resolve referensiLabel dari tabel terkait (poly-reference, bukan FK asli)
+  const permintaanIds = rows
+    .filter(r => r.jenis === 'PERMINTAAN_DISETUJUI' && r.referensiId)
+    .map(r => r.referensiId);
+  const stokMasukIds = rows
+    .filter(r => r.jenis === 'RESTOCK' && r.referensiId)
+    .map(r => r.referensiId);
+
+  const [permintaanList, stokMasukList] = await Promise.all([
+    permintaanIds.length > 0
+      ? prisma.permintaan.findMany({
+          where: { id: { in: permintaanIds } },
+          select: { id: true, kodePermintaan: true },
+        })
+      : Promise.resolve([]),
+    stokMasukIds.length > 0
+      ? prisma.stokMasuk.findMany({
+          where: { id: { in: stokMasukIds } },
+          select: { id: true, sumber: true },
+        })
+      : Promise.resolve([]),
+  ]);
+
+  const permintaanMap = Object.fromEntries(permintaanList.map(p => [p.id, p.kodePermintaan]));
+  const stokMasukMap  = Object.fromEntries(stokMasukList.map(s => [s.id, s.sumber]));
+
+  const enrichedRows = rows.map(row => {
+    let referensiLabel = null;
+    if (row.jenis === 'PERMINTAAN_DISETUJUI' && row.referensiId) {
+      referensiLabel = permintaanMap[row.referensiId] ?? null;
+    } else if (row.jenis === 'RESTOCK' && row.referensiId) {
+      referensiLabel = stokMasukMap[row.referensiId] ?? null;
+    } else if (row.jenis === 'PENYESUAIAN') {
+      referensiLabel = row.keterangan ?? null;
+    }
+    return { ...row, referensiLabel };
+  });
+
   return {
-    data: rows.map((row) => toSafeLogStok(row)),
+    data: enrichedRows.map((row) => toSafeLogStok(row)),
     meta: buildListMeta({ page, limit, total }),
   };
 }
