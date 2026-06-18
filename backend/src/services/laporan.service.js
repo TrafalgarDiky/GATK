@@ -58,26 +58,29 @@ function mapMutasiByJenis(groups) {
 }
 
 /**
- * Gabungkan groupBy (barangId, jenis) menjadi agregat per barang.
+ * Gabungkan groupBy (barangId, jenis) menjadi agregat per barang, dipecah per jenis.
  *
  * @param {Array<{ barangId: string, jenis: string, _sum: { perubahan: number | null } }>} groups
  */
 function mapMutasiPerBarang(groups) {
-  /** @type {Map<string, { masuk: number, keluar: number, netChange: number }>} */
+  /** @type {Map<string, { restock: number, penyesuaian: number, permintaan: number, netChange: number }>} */
   const byBarang = new Map();
 
   for (const row of groups) {
     const change = row._sum.perubahan ?? 0;
     const current = byBarang.get(row.barangId) ?? {
-      masuk: 0,
-      keluar: 0,
+      restock: 0,
+      penyesuaian: 0,
+      permintaan: 0,
       netChange: 0,
     };
 
-    if (change > 0) {
-      current.masuk += change;
-    } else if (change < 0) {
-      current.keluar += Math.abs(change);
+    if (row.jenis === 'RESTOCK') {
+      current.restock += change;
+    } else if (row.jenis === 'PENYESUAIAN') {
+      current.penyesuaian += change;
+    } else if (row.jenis === 'PERMINTAAN_DISETUJUI') {
+      current.permintaan += Math.abs(change);
     }
 
     current.netChange += change;
@@ -273,8 +276,9 @@ export async function getLaporanStokSnapshot(query = {}) {
  *     kodeBarang: string,
  *     namaBarang: string,
  *     satuan: string,
- *     masuk: number,
- *     keluar: number,
+ *     restock: number,
+ *     penyesuaian: number,
+ *     permintaan: number,
  *     netChange: number,
  *   }>,
  * }>}
@@ -342,8 +346,9 @@ export async function getLaporanStokMutasi(period) {
         kodeBarang: barang?.kodeBarang ?? '',
         namaBarang: barang?.namaBarang ?? '',
         satuan: barang?.satuan ?? '',
-        masuk: agg?.masuk ?? 0,
-        keluar: agg?.keluar ?? 0,
+        restock: agg?.restock ?? 0,
+        penyesuaian: agg?.penyesuaian ?? 0,
+        permintaan: agg?.permintaan ?? 0,
         netChange: agg?.netChange ?? 0,
       };
     })

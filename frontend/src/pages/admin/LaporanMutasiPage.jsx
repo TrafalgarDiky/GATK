@@ -36,26 +36,37 @@ export default function LaporanMutasiPage() {
   const items   = data?.items   ?? []
   const summary = data?.summary ?? {}
   const byJenis = summary.byJenis ?? {}
-  const period  = data?.period   ?? {}
 
   function focus(e) { e.target.style.borderColor = '#2563eb'; e.target.style.boxShadow = '0 0 0 3.5px rgba(37,99,235,.14)' }
   function blur(e)  { e.target.style.borderColor = '#e4e8ee'; e.target.style.boxShadow = 'none' }
+
+  const MONO = { fontFamily: "'JetBrains Mono', monospace", fontWeight: 600 }
 
   const columns = [
     { key: 'kodeBarang', header: 'Kode', render: v => <CodePill>{v}</CodePill> },
     { key: 'namaBarang', header: 'Nama Barang', render: v => <span style={{ fontWeight: 600, color: '#0e1726' }}>{v}</span> },
     { key: 'satuan', header: 'Satuan', className: 'text-center', render: v => <span style={{ color: '#6b7689' }}>{v}</span> },
     {
-      key: 'masuk', header: 'Masuk', className: 'text-right',
+      key: 'restock', header: 'Restock', className: 'text-right',
       render: v => (
-        <span style={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 600, color: '#15803d' }}>+{v}</span>
+        <span style={{ ...MONO, color: v > 0 ? '#15803d' : '#9aa3b0' }}>
+          {v > 0 ? `+${v}` : '—'}
+        </span>
       ),
     },
     {
-      key: 'keluar', header: 'Keluar', className: 'text-right',
+      key: 'penyesuaian', header: 'Penyesuaian', className: 'text-right',
       render: v => (
-        <span style={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 600, color: '#c0341b' }}>
-          {v > 0 ? `−${v}` : '0'}
+        <span style={{ ...MONO, color: v > 0 ? '#15803d' : v < 0 ? '#c0341b' : '#9aa3b0' }}>
+          {v > 0 ? `+${v}` : v < 0 ? v : '—'}
+        </span>
+      ),
+    },
+    {
+      key: 'permintaan', header: 'Permintaan', className: 'text-right',
+      render: v => (
+        <span style={{ ...MONO, color: v > 0 ? '#c0341b' : '#9aa3b0' }}>
+          {v > 0 ? `−${v}` : '—'}
         </span>
       ),
     },
@@ -63,10 +74,10 @@ export default function LaporanMutasiPage() {
       key: 'netChange', header: 'Net', className: 'text-right',
       render: v => (
         <span style={{
-          fontFamily: "'JetBrains Mono', monospace", fontWeight: 700,
-          color: v >= 0 ? '#15803d' : '#c0341b',
+          ...MONO, fontWeight: 700,
+          color: v > 0 ? '#15803d' : v < 0 ? '#c0341b' : '#9aa3b0',
         }}>
-          {v >= 0 ? `+${v}` : v}
+          {v > 0 ? `+${v}` : v === 0 ? '0' : v}
         </span>
       ),
     },
@@ -77,7 +88,23 @@ export default function LaporanMutasiPage() {
       <PageHeader
         title="Laporan Mutasi Stok"
         subtitle="Riwayat seluruh mutasi stok: restock, penyesuaian, dan permintaan"
-        action={<BtnOutline><Download size={14} /> Ekspor</BtnOutline>}
+        action={
+          <BtnOutline onClick={() => exportCsv(
+            `laporan-mutasi-${applied.from}-${applied.to}.csv`,
+            [
+              { label: 'Kode',        key: 'kodeBarang' },
+              { label: 'Nama Barang', key: 'namaBarang' },
+              { label: 'Satuan',      key: 'satuan' },
+              { label: 'Restock',     key: 'restock' },
+              { label: 'Penyesuaian', key: 'penyesuaian' },
+              { label: 'Permintaan',  key: row => row.permintaan > 0 ? `-${row.permintaan}` : '0' },
+              { label: 'Net',         key: row => row.netChange > 0 ? `+${row.netChange}` : row.netChange },
+            ],
+            items,
+          )}>
+            <Download size={14} /> Ekspor
+          </BtnOutline>
+        }
       />
 
       {/* Date range */}
