@@ -33,7 +33,16 @@ export function createApp() {
     process.env.FRONTEND_URL,
   ].filter(Boolean);
 
-  app.use(cors({ origin: allowedOrigins, credentials: true }));
+  app.use(cors({
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin) || /\.gatk-frontend\.pages\.dev$/.test(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error('Not allowed by CORS'));
+      }
+    },
+    credentials: true,
+  }));
 
   // Parse request body JSON dan form, max 5mb
   app.use(express.json({ limit: '5mb' }));
