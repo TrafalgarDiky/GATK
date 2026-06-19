@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { dashboardApi } from '@/api/endpoints/dashboard'
 
-export function useAdminDashboard() {
+export function useAdminDashboard(days = 7) {
   return useQuery({
-    queryKey: ['dashboard', 'admin'],
-    queryFn: dashboardApi.admin,
+    queryKey: ['dashboard', 'admin', days],
+    queryFn: () => dashboardApi.admin(days),
   })
 }
 

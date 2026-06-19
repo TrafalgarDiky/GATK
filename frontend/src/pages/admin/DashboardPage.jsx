@@ -1,23 +1,41 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
 import { useAdminDashboard } from '@/hooks/useDashboard'
 import { usePermintaanList } from '@/hooks/usePermintaan'
 import { useBarangList } from '@/hooks/useBarang'
+import { useUsers, useVerifyUser, useRejectUser } from '@/hooks/useUsers'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { LoadingSkeleton } from '@/components/shared/LoadingSkeleton'
 import { PermintaanDetailDialog } from '@/components/shared/PermintaanDetailDialog'
 import {
-  Boxes, Package, AlertTriangle, Clock,
+  Boxes, Package, AlertTriangle, CheckCircle2, UserPlus,
   TrendingDown, TrendingUp, SlidersHorizontal,
 } from 'lucide-react'
 
 // ── KPI Card ─────────────────────────────────────────────────
-function KpiCard({ label, value, tintBg, tintColor, Icon, foot, loading }) {
+function KpiCard({ label, value, tintBg, tintColor, Icon, foot, loading, onClick, valueColor }) {
+  const [hov, setHov] = useState(false)
+  const clickable = !!onClick
   return (
-    <div style={{
-      background: '#fff', border: '1px solid #e4e8ee', borderRadius: '13px',
-      padding: '18px 18px 16px', boxShadow: '0 1px 2px rgba(14,23,38,.05), 0 1px 3px rgba(14,23,38,.04)',
-    }}>
+    <div
+      onClick={onClick}
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => setHov(false)}
+      style={{
+        background: '#fff',
+        border: `1px solid ${hov && clickable ? '#2563eb50' : '#e4e8ee'}`,
+        borderRadius: '13px',
+        padding: '18px 18px 16px',
+        boxShadow: hov && clickable
+          ? '0 4px 14px rgba(37,99,235,.12), 0 1px 3px rgba(14,23,38,.04)'
+          : '0 1px 2px rgba(14,23,38,.05), 0 1px 3px rgba(14,23,38,.04)',
+        cursor: clickable ? 'pointer' : 'default',
+        transition: 'box-shadow .15s, border-color .15s, transform .12s',
+        transform: hov && clickable ? 'translateY(-1px)' : 'none',
+        userSelect: 'none',
+      }}
+    >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
         <span style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', color: '#6b7689' }}>
           {label}
@@ -32,11 +50,25 @@ function KpiCard({ label, value, tintBg, tintColor, Icon, foot, loading }) {
       </div>
       {loading
         ? <div style={{ height: '32px', width: '80px', background: '#f7f9fb', borderRadius: '8px', marginTop: '12px' }} />
-        : <div style={{ fontSize: '30px', fontWeight: 800, letterSpacing: '-.02em', marginTop: '12px', lineHeight: 1, fontFamily: "'JetBrains Mono', monospace", color: '#0e1726' }}>
+        : <div style={{
+            fontSize: '30px', fontWeight: 800, letterSpacing: '-.02em', marginTop: '12px', lineHeight: 1,
+            fontFamily: "'JetBrains Mono', monospace",
+            color: valueColor ?? '#0e1726',
+          }}>
             {value ?? 0}
           </div>
       }
       {foot && <div style={{ fontSize: '12px', color: '#6b7689', marginTop: '8px' }}>{foot}</div>}
+      {clickable && (
+        <div style={{
+          marginTop: '10px', fontSize: '11.5px', fontWeight: 600,
+          color: hov ? '#2563eb' : '#98a2b3',
+          transition: 'color .15s',
+          letterSpacing: '.01em',
+        }}>
+          Lihat detail →
+        </div>
+      )}
     </div>
   )
 }
@@ -61,35 +93,83 @@ function CardHead({ title, sub, right }) {
   )
 }
 
-// ── Sparkline bar chart ──────────────────────────────────────
-const WEEK_LABELS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']
+// ── Grouped bar chart (Inflow green / Outflow red) ──────────
+function buildDateLabels(days) {
+  const labels = []
+  for (let i = days - 1; i >= 0; i--) {
+    const d = new Date(Date.now() - i * 86_400_000)
+    labels.push(`${d.getDate()}/${d.getMonth() + 1}`)
+  }
+  return labels
+}
 
-function Sparkline({ data = [] }) {
-  const values = data.length === 7 ? data : Array(7).fill(0)
-  const maxVal  = Math.max(...values, 1)
+function GroupedBarChart({ restockData = [], outflowData = [], days = 7 }) {
+  const n = days
+  const r = restockData.length === n ? restockData : Array(n).fill(0)
+  const o = outflowData.length === n ? outflowData : Array(n).fill(0)
+  const maxVal  = Math.max(...r, ...o, 1)
+  const labels  = buildDateLabels(n)
+  // For dense views, only show label every N ticks so X-axis stays readable
+  const step    = n <= 7 ? 1 : n <= 14 ? 2 : 5
+
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'flex-end', gap: '5px', height: '80px' }}>
-        {values.map((v, i) => (
-          <div
+      <div style={{ display: 'flex', alignItems: 'flex-end', gap: n > 14 ? '2px' : '4px', height: '140px' }}>
+        {r.map((rv, i) => {
+          const ov    = o[i] ?? 0
+          const label = labels[i]
+          return (
+            <div key={i} style={{ flex: 1, display: 'flex', alignItems: 'flex-end', gap: '1px' }}>
+              <div
+                title={`${label}: +${rv} unit masuk`}
+                style={{
+                  flex: 1, borderRadius: '3px 3px 1px 1px', minHeight: rv > 0 ? '3px' : '2px',
+                  height: `${Math.round((rv / maxVal) * 100)}%`,
+                  background: rv > 0 ? '#16a34a' : '#d1fae5',
+                  transition: 'opacity .15s', cursor: 'default',
+                }}
+                onMouseEnter={e => { if (rv > 0) e.currentTarget.style.opacity = '.7' }}
+                onMouseLeave={e => e.currentTarget.style.opacity = '1'}
+              />
+              <div
+                title={`${label}: -${ov} unit keluar`}
+                style={{
+                  flex: 1, borderRadius: '3px 3px 1px 1px', minHeight: ov > 0 ? '3px' : '2px',
+                  height: `${Math.round((ov / maxVal) * 100)}%`,
+                  background: ov > 0 ? '#dc2626' : '#fee2e2',
+                  transition: 'opacity .15s', cursor: 'default',
+                }}
+                onMouseEnter={e => { if (ov > 0) e.currentTarget.style.opacity = '.7' }}
+                onMouseLeave={e => e.currentTarget.style.opacity = '1'}
+              />
+            </div>
+          )
+        })}
+      </div>
+      {/* X-axis labels — skip ticks to avoid crowding */}
+      <div style={{ display: 'flex', gap: n > 14 ? '2px' : '4px', marginTop: '6px' }}>
+        {labels.map((lbl, i) => (
+          <span
             key={i}
             style={{
-              flex: 1, borderRadius: '4px 4px 2px 2px', minHeight: '4px',
-              height: `${Math.round((v / maxVal) * 100)}%`,
-              background: '#e7eefe',
-              transition: 'background .15s',
-              cursor: 'default',
+              flex: 1, textAlign: 'center', fontSize: '9.5px', color: '#98a2b3',
+              visibility: i % step === 0 || i === n - 1 ? 'visible' : 'hidden',
             }}
-            title={`${WEEK_LABELS[i]}: ${v} unit`}
-            onMouseEnter={e => e.currentTarget.style.background = '#2563eb'}
-            onMouseLeave={e => e.currentTarget.style.background = '#e7eefe'}
-          />
+          >
+            {lbl}
+          </span>
         ))}
       </div>
-      <div style={{ display: 'flex', gap: '5px', marginTop: '8px' }}>
-        {WEEK_LABELS.map(d => (
-          <span key={d} style={{ flex: 1, textAlign: 'center', fontSize: '10px', color: '#98a2b3' }}>{d}</span>
-        ))}
+      {/* Legend */}
+      <div style={{ display: 'flex', gap: '16px', marginTop: '8px' }}>
+        <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+          <span style={{ width: '10px', height: '10px', borderRadius: '2px', background: '#16a34a', display: 'inline-block', flexShrink: 0 }} />
+          <span style={{ fontSize: '11.5px', color: '#6b7689' }}>Masuk (Restock)</span>
+        </span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+          <span style={{ width: '10px', height: '10px', borderRadius: '2px', background: '#dc2626', display: 'inline-block', flexShrink: 0 }} />
+          <span style={{ fontSize: '11.5px', color: '#6b7689' }}>Keluar (Permintaan)</span>
+        </span>
       </div>
     </div>
   )
@@ -125,13 +205,36 @@ const MOVEMENT_CONFIG = [
 // ── Page ─────────────────────────────────────────────────────
 export default function DashboardPage() {
   const navigate = useNavigate()
+  const qc = useQueryClient()
   const [selectedPermintaanId, setSelectedPermintaanId] = useState(null)
-  const { data, isLoading, isError } = useAdminDashboard()
+  const [activeTab, setActiveTab]   = useState('barang')
+  const [actionTab, setActionTab]   = useState('approval')
+  const [chartDays, setChartDays]   = useState(7)
+  const { data, isLoading, isError } = useAdminDashboard(chartDays)
 
   const { data: pendingData, isLoading: loadingPending } = usePermintaanList({
     status: 'MENUNGGU_ADMIN', limit: 4, page: 1,
   })
   const { data: barangData, isLoading: loadingBarang } = useBarangList({ limit: 100 })
+  const { data: pendingUsersData, isLoading: loadingUsers } = useUsers({
+    status: 'BELUM_VERIFIKASI', limit: 5, page: 1,
+  })
+  const pendingUsers      = pendingUsersData?.items ?? []
+  const pendingUsersCount = pendingUsersData?.meta?.total ?? pendingUsers.length
+
+  const verifyUser = useVerifyUser()
+  const rejectUser = useRejectUser()
+
+  function handleVerify(id) {
+    verifyUser.mutate(id, {
+      onSuccess: () => qc.invalidateQueries({ queryKey: ['notif'] }),
+    })
+  }
+  function handleReject(id) {
+    rejectUser.mutate(id, {
+      onSuccess: () => qc.invalidateQueries({ queryKey: ['notif'] }),
+    })
+  }
 
   const inv  = data?.inventory
   const perm = data?.permintaan
@@ -141,16 +244,18 @@ export default function DashboardPage() {
   const lowStockItems = (barangData?.data ?? [])
     .filter(it => it.stok <= it.stokMinimum * 3)
     .sort((a, b) => (a.stok / (a.stokMinimum || 1)) - (b.stok / (b.stokMinimum || 1)))
-    .slice(0, 3)
+    .slice(0, 5)
 
   const pendingItems = pendingData?.items ?? []
 
-  const weeklyFlow = sm?.weeklyFlow ?? Array(7).fill(0)
+  const weeklyFlowRestock = sm?.weeklyFlowRestock ?? Array(7).fill(0)
+  const weeklyFlowOutflow = sm?.weeklyFlowOutflow ?? Array(7).fill(0)
   const totalUnitsOut = sm?.totalUnitsOut ?? 0
 
-  // Net stock change for "Total Unit Stok" footer
-  const byJenis = sm?.byJenis ?? {}
-  const netChange = Object.values(byJenis).reduce((s, r) => s + (r.totalChange ?? 0), 0)
+  const restockIn      = sm?.byJenis?.RESTOCK?.totalChange ?? 0
+  const completedCount = data?.delivery?.completedCount ?? 0
+  const topBarang = data?.topBarang ?? []
+  const topStaf   = data?.topStaf   ?? []
 
   function stockStatus(stok, min) {
     if (stok <= 0)   return 'Habis'
@@ -185,6 +290,7 @@ export default function DashboardPage() {
           Icon={Boxes}
           loading={isLoading}
           foot="Jenis barang terdaftar"
+          onClick={() => navigate('/admin/barang')}
         />
         <KpiCard
           label="Total Unit Stok"
@@ -193,37 +299,37 @@ export default function DashboardPage() {
           Icon={Package}
           loading={isLoading}
           foot={
-            !isLoading && netChange !== 0
+            !isLoading && restockIn > 0
               ? (
                 <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                  {netChange > 0
-                    ? <TrendingUp size={12} style={{ color: '#15803d' }} />
-                    : <TrendingDown size={12} style={{ color: '#c0341b' }} />}
-                  <span style={{ color: netChange > 0 ? '#15803d' : '#c0341b', fontWeight: 600 }}>
-                    {netChange > 0 ? '+' : ''}{netChange}
-                  </span>
-                  <span style={{ color: '#6b7689' }}>minggu ini</span>
+                  <TrendingUp size={12} style={{ color: '#15803d' }} />
+                  <span style={{ color: '#15803d', fontWeight: 600 }}>+{restockIn}</span>
+                  <span style={{ color: '#6b7689' }}>unit masuk minggu ini</span>
                 </span>
               )
               : 'Akumulasi seluruh stok'
           }
+          onClick={() => navigate('/admin/laporan/stok')}
         />
         <KpiCard
           label="Stok Menipis"
           value={inv?.lowStockCount}
-          tintBg={inv?.lowStockCount ? '#fcefcf' : '#dcf3e3'}
-          tintColor={inv?.lowStockCount ? '#b45309' : '#15803d'}
+          valueColor={inv?.lowStockCount ? '#c0341b' : '#0e1726'}
+          tintBg={inv?.lowStockCount ? '#fce4df' : '#dcf3e3'}
+          tintColor={inv?.lowStockCount ? '#c0341b' : '#15803d'}
           Icon={AlertTriangle}
           loading={isLoading}
-          foot={inv?.lowStockCount ? 'Perlu restock' : 'Semua aman'}
+          foot={inv?.lowStockCount ? 'Perlu restock segera' : 'Semua aman'}
+          onClick={() => navigate('/admin/laporan/stok?sort=low')}
         />
         <KpiCard
-          label="Menunggu Persetujuan"
-          value={perm?.pendingCount}
-          tintBg="#fce4df" tintColor="#c0341b"
-          Icon={Clock}
+          label="Selesai Minggu Ini"
+          value={completedCount}
+          tintBg="#dcf3e3" tintColor="#15803d"
+          Icon={CheckCircle2}
           loading={isLoading}
-          foot="Permintaan perlu direview"
+          foot={`Dari ${sm?.windowDays ?? 7} hari terakhir`}
+          onClick={() => navigate('/admin/permintaan?status=SELESAI')}
         />
       </div>
 
@@ -234,22 +340,42 @@ export default function DashboardPage() {
         <Card>
           <CardHead
             title="Pergerakan Stok"
-            sub={`Unit keluar — ${sm?.windowDays ?? 7} hari terakhir`}
+            sub={`Inflow vs Outflow — ${chartDays} hari terakhir`}
             right={
-              <span style={{
-                display: 'inline-flex', alignItems: 'center', height: '23px', padding: '0 9px',
-                borderRadius: '999px', fontSize: '11.5px', fontWeight: 600,
-                background: '#eef1f6', color: '#3c4658', border: '1px solid #dfe4ec',
-                fontFamily: "'JetBrains Mono', monospace",
-              }}>
-                {totalUnitsOut} unit
-              </span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <span style={{
+                  display: 'inline-flex', alignItems: 'center', height: '23px', padding: '0 9px',
+                  borderRadius: '999px', fontSize: '11.5px', fontWeight: 600,
+                  background: '#fce4df', color: '#c0341b', border: '1px solid #f4c2b8',
+                  fontFamily: "'JetBrains Mono', monospace",
+                }}>
+                  -{totalUnitsOut} unit
+                </span>
+                <div style={{ display: 'flex', background: '#f7f9fb', borderRadius: '8px', padding: '3px' }}>
+                  {[7, 14, 30].map(d => (
+                    <button
+                      key={d}
+                      onClick={() => setChartDays(d)}
+                      style={{
+                        padding: '3px 10px', borderRadius: '6px', border: 0,
+                        fontFamily: 'inherit', fontSize: '12px', fontWeight: 600,
+                        cursor: 'pointer', transition: 'all .14s',
+                        background: chartDays === d ? '#fff' : 'transparent',
+                        color: chartDays === d ? '#0e1726' : '#98a2b3',
+                        boxShadow: chartDays === d ? '0 1px 3px rgba(14,23,38,.1)' : 'none',
+                      }}
+                    >
+                      {d}H
+                    </button>
+                  ))}
+                </div>
+              </div>
             }
           />
           <div style={{ padding: '20px 22px 6px' }}>
             {isLoading
               ? <div style={{ height: '80px', background: '#f7f9fb', borderRadius: '8px' }} />
-              : <Sparkline data={weeklyFlow} />
+              : <GroupedBarChart restockData={weeklyFlowRestock} outflowData={weeklyFlowOutflow} days={chartDays} />
             }
           </div>
           <div style={{ padding: '0 22px 14px' }}>
@@ -277,117 +403,425 @@ export default function DashboardPage() {
           </div>
         </Card>
 
-        {/* Right: stacked cards */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-
-          {/* Perlu Tindakan */}
-          <Card>
-            <CardHead
-              title="Perlu Tindakan"
-              sub={`${perm?.pendingCount ?? 0} permintaan menunggu persetujuan`}
-              right={
+        {/* Right: single tabbed action card */}
+        <Card>
+          <CardHead
+            title="Butuh Perhatian"
+            sub={
+              actionTab === 'approval' ? `${perm?.pendingCount ?? 0} permintaan menunggu persetujuan`
+              : actionTab === 'stok'   ? 'Barang mendekati / di bawah stok minimum'
+              :                         `${pendingUsersCount} akun belum diverifikasi`
+            }
+            right={
+              <div style={{ display: 'flex', gap: '0', background: '#f7f9fb', borderRadius: '10px', padding: '4px' }}>
                 <button
-                  onClick={() => navigate('/admin/permintaan')}
+                  onClick={() => setActionTab('approval')}
                   style={{
-                    display: 'inline-flex', alignItems: 'center', gap: '5px',
-                    padding: '6px 12px', borderRadius: '9px', border: 0,
-                    background: 'transparent', cursor: 'pointer',
-                    fontSize: '13px', fontWeight: 500, color: '#6b7689',
-                    transition: 'background .14s, color .14s', fontFamily: 'inherit',
+                    padding: '5px 13px', borderRadius: '7px', border: 0,
+                    fontFamily: 'inherit', fontSize: '12.5px', fontWeight: 600,
+                    cursor: 'pointer', transition: 'all .15s',
+                    background: actionTab === 'approval' ? '#fff' : 'transparent',
+                    color: actionTab === 'approval' ? '#0e1726' : '#6b7689',
+                    boxShadow: actionTab === 'approval' ? '0 1px 3px rgba(14,23,38,.1)' : 'none',
                   }}
-                  onMouseEnter={e => { e.currentTarget.style.background = '#f7f9fb'; e.currentTarget.style.color = '#0e1726' }}
-                  onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#6b7689' }}
                 >
-                  Lihat semua →
+                  Approval
+                  {(perm?.pendingCount ?? 0) > 0 && (
+                    <span style={{
+                      marginLeft: '5px', background: '#c0341b', color: '#fff',
+                      borderRadius: '999px', fontSize: '10px', fontWeight: 700,
+                      padding: '1px 6px', verticalAlign: 'middle',
+                    }}>
+                      {perm.pendingCount}
+                    </span>
+                  )}
                 </button>
-              }
-            />
+                <button
+                  onClick={() => setActionTab('stok')}
+                  style={{
+                    padding: '5px 13px', borderRadius: '7px', border: 0,
+                    fontFamily: 'inherit', fontSize: '12.5px', fontWeight: 600,
+                    cursor: 'pointer', transition: 'all .15s',
+                    background: actionTab === 'stok' ? '#fff' : 'transparent',
+                    color: actionTab === 'stok' ? '#0e1726' : '#6b7689',
+                    boxShadow: actionTab === 'stok' ? '0 1px 3px rgba(14,23,38,.1)' : 'none',
+                  }}
+                >
+                  Stok Kritis
+                  {(inv?.lowStockCount ?? 0) > 0 && (
+                    <span style={{
+                      marginLeft: '5px', background: '#b45309', color: '#fff',
+                      borderRadius: '999px', fontSize: '10px', fontWeight: 700,
+                      padding: '1px 6px', verticalAlign: 'middle',
+                    }}>
+                      {inv.lowStockCount}
+                    </span>
+                  )}
+                </button>
+                <button
+                  onClick={() => setActionTab('user')}
+                  style={{
+                    padding: '5px 13px', borderRadius: '7px', border: 0,
+                    fontFamily: 'inherit', fontSize: '12.5px', fontWeight: 600,
+                    cursor: 'pointer', transition: 'all .15s',
+                    background: actionTab === 'user' ? '#fff' : 'transparent',
+                    color: actionTab === 'user' ? '#0e1726' : '#6b7689',
+                    boxShadow: actionTab === 'user' ? '0 1px 3px rgba(14,23,38,.1)' : 'none',
+                  }}
+                >
+                  User Baru
+                  {pendingUsersCount > 0 && (
+                    <span style={{
+                      marginLeft: '5px', background: '#15803d', color: '#fff',
+                      borderRadius: '999px', fontSize: '10px', fontWeight: 700,
+                      padding: '1px 6px', verticalAlign: 'middle',
+                    }}>
+                      {pendingUsersCount}
+                    </span>
+                  )}
+                </button>
+              </div>
+            }
+          />
+
+          {/* Tab: Approval */}
+          {actionTab === 'approval' && (
             <div style={{ padding: '6px 22px 14px' }}>
               {loadingPending
                 ? <LoadingSkeleton variant="list" />
                 : pendingItems.length === 0
                   ? (
-                    <div style={{ textAlign: 'center', padding: '24px 0', color: '#98a2b3', fontSize: '13px' }}>
+                    <div style={{ textAlign: 'center', padding: '32px 0', color: '#98a2b3', fontSize: '13px' }}>
                       Tidak ada permintaan yang menunggu
                     </div>
                   )
-                  : pendingItems.map(r => (
-                    <div key={r.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 0', borderBottom: '1px solid #eef1f5' }}>
-                      <span style={{
-                        fontFamily: "'JetBrains Mono', monospace", fontWeight: 600, fontSize: '12.5px',
-                        color: '#1c46c4', background: '#e7eefe', padding: '3px 8px', borderRadius: '6px', flexShrink: 0,
-                      }}>
-                        {r.kodePermintaan}
-                      </span>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <b style={{ fontWeight: 600, fontSize: '13.5px', color: '#0e1726', display: 'block' }}>
-                          {r.peminta?.nama ?? '—'}
-                        </b>
-                        <span style={{ display: 'block', fontSize: '12px', color: '#6b7689', marginTop: '1px' }}>
-                          {r.peminta?.divisi}
-                          {r.itemCount != null ? ` · ${r.itemCount} item` : ''}
-                          {r.createdAt ? ` · ${new Date(r.createdAt).toLocaleDateString('id-ID')}` : ''}
-                        </span>
-                      </div>
+                  : (
+                    <>
+                      {pendingItems.map(r => (
+                        <div key={r.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 0', borderBottom: '1px solid #eef1f5' }}>
+                          <span style={{
+                            fontFamily: "'JetBrains Mono', monospace", fontWeight: 600, fontSize: '12.5px',
+                            color: '#1c46c4', background: '#e7eefe', padding: '3px 8px', borderRadius: '6px', flexShrink: 0,
+                          }}>
+                            {r.kodePermintaan}
+                          </span>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <b style={{ fontWeight: 600, fontSize: '13.5px', color: '#0e1726', display: 'block' }}>
+                              {r.peminta?.nama ?? '—'}
+                            </b>
+                            <span style={{ display: 'block', fontSize: '12px', color: '#6b7689', marginTop: '1px' }}>
+                              {r.peminta?.divisi}
+                              {r.itemCount != null ? ` · ${r.itemCount} item` : ''}
+                              {r.createdAt ? ` · ${new Date(r.createdAt).toLocaleDateString('id-ID')}` : ''}
+                            </span>
+                          </div>
+                          <button
+                            onClick={() => setSelectedPermintaanId(r.id)}
+                            style={{
+                              display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                              height: '33px', padding: '0 12px', borderRadius: '8px', border: 'none',
+                              background: '#2563eb', color: '#fff', fontSize: '12.5px', fontWeight: 600,
+                              cursor: 'pointer', flexShrink: 0, fontFamily: 'inherit', transition: 'background .15s',
+                            }}
+                            onMouseEnter={e => e.currentTarget.style.background = '#1d4fd7'}
+                            onMouseLeave={e => e.currentTarget.style.background = '#2563eb'}
+                          >
+                            Detail
+                          </button>
+                        </div>
+                      ))}
                       <button
-                        onClick={() => setSelectedPermintaanId(r.id)}
+                        onClick={() => navigate('/admin/permintaan?status=MENUNGGU_ADMIN')}
                         style={{
-                          display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                          height: '33px', padding: '0 12px', borderRadius: '8px', border: 'none',
-                          background: '#2563eb', color: '#fff', fontSize: '12.5px', fontWeight: 600,
-                          cursor: 'pointer', flexShrink: 0, fontFamily: 'inherit', transition: 'background .15s',
+                          marginTop: '12px', width: '100%', padding: '8px', borderRadius: '9px',
+                          border: '1px dashed #dfe4ec', background: 'transparent', cursor: 'pointer',
+                          fontSize: '12.5px', fontWeight: 500, color: '#6b7689', fontFamily: 'inherit',
+                          transition: 'background .14s, color .14s',
                         }}
-                        onMouseEnter={e => e.currentTarget.style.background = '#1d4fd7'}
-                        onMouseLeave={e => e.currentTarget.style.background = '#2563eb'}
+                        onMouseEnter={e => { e.currentTarget.style.background = '#f7f9fb'; e.currentTarget.style.color = '#0e1726' }}
+                        onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#6b7689' }}
                       >
-                        Detail
+                        Lihat semua permintaan →
                       </button>
-                    </div>
-                  ))
+                    </>
+                  )
               }
             </div>
-          </Card>
+          )}
 
-          {/* Stok Perlu Perhatian */}
-          <Card>
-            <CardHead title="Stok Perlu Perhatian" sub="Barang mendekati / di bawah stok minimum" />
-            <div style={{ padding: '6px 22px 16px' }}>
+          {/* Tab: Stok Kritis */}
+          {/* Tab: User Baru */}
+          {actionTab === 'user' && (
+            <div style={{ padding: '6px 22px 14px' }}>
+              {loadingUsers
+                ? <LoadingSkeleton variant="list" />
+                : pendingUsers.length === 0
+                  ? (
+                    <div style={{ textAlign: 'center', padding: '32px 0', color: '#98a2b3', fontSize: '13px' }}>
+                      <UserPlus size={28} style={{ color: '#d1d5db', display: 'block', margin: '0 auto 10px' }} />
+                      Tidak ada akun baru yang menunggu verifikasi
+                    </div>
+                  )
+                  : (
+                    <>
+                      {pendingUsers.map(u => (
+                        <div key={u.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 0', borderBottom: '1px solid #eef1f5' }}>
+                          <span style={{
+                            width: '36px', height: '36px', borderRadius: '9px', flexShrink: 0,
+                            background: '#dcf3e3', color: '#15803d',
+                            display: 'grid', placeItems: 'center',
+                          }}>
+                            <UserPlus size={17} />
+                          </span>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <b style={{ fontWeight: 600, fontSize: '13.5px', color: '#0e1726', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              {u.nama}
+                            </b>
+                            <span style={{ fontSize: '12px', color: '#6b7689' }}>
+                              {u.divisi ?? '—'}
+                              <span style={{
+                                marginLeft: '8px', padding: '1px 7px', borderRadius: '999px',
+                                background: '#eef1f6', color: '#3c4658',
+                                fontSize: '11px', fontWeight: 600,
+                              }}>
+                                {u.role}
+                              </span>
+                            </span>
+                          </div>
+                          <div style={{ display: 'flex', gap: '6px', flexShrink: 0 }}>
+                            <button
+                              onClick={() => handleVerify(u.id)}
+                              disabled={verifyUser.isPending}
+                              style={{
+                                height: '30px', padding: '0 11px', borderRadius: '7px',
+                                border: 'none', background: '#16a34a', color: '#fff',
+                                fontSize: '12px', fontWeight: 600, cursor: verifyUser.isPending ? 'not-allowed' : 'pointer',
+                                fontFamily: 'inherit', transition: 'background .14s',
+                                opacity: verifyUser.isPending ? 0.6 : 1,
+                              }}
+                              onMouseEnter={e => { if (!verifyUser.isPending) e.currentTarget.style.background = '#15803d' }}
+                              onMouseLeave={e => e.currentTarget.style.background = '#16a34a'}
+                            >
+                              Verifikasi
+                            </button>
+                            <button
+                              onClick={() => handleReject(u.id)}
+                              disabled={rejectUser.isPending}
+                              style={{
+                                height: '30px', padding: '0 11px', borderRadius: '7px',
+                                border: '1px solid #e4e8ee', background: '#fff', color: '#6b7689',
+                                fontSize: '12px', fontWeight: 600, cursor: rejectUser.isPending ? 'not-allowed' : 'pointer',
+                                fontFamily: 'inherit', transition: 'all .14s',
+                                opacity: rejectUser.isPending ? 0.6 : 1,
+                              }}
+                              onMouseEnter={e => { if (!rejectUser.isPending) { e.currentTarget.style.background = '#fce4df'; e.currentTarget.style.color = '#c0341b'; e.currentTarget.style.borderColor = '#f4c2b8' } }}
+                              onMouseLeave={e => { e.currentTarget.style.background = '#fff'; e.currentTarget.style.color = '#6b7689'; e.currentTarget.style.borderColor = '#e4e8ee' }}
+                            >
+                              Tolak
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                      <button
+                        onClick={() => navigate('/admin/users')}
+                        style={{
+                          marginTop: '12px', width: '100%', padding: '8px', borderRadius: '9px',
+                          border: '1px dashed #dfe4ec', background: 'transparent', cursor: 'pointer',
+                          fontSize: '12.5px', fontWeight: 500, color: '#6b7689', fontFamily: 'inherit',
+                          transition: 'background .14s, color .14s',
+                        }}
+                        onMouseEnter={e => { e.currentTarget.style.background = '#f7f9fb'; e.currentTarget.style.color = '#0e1726' }}
+                        onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#6b7689' }}
+                      >
+                        Kelola semua pengguna →
+                      </button>
+                    </>
+                  )
+              }
+            </div>
+          )}
+
+          {actionTab === 'stok' && (
+            <div style={{ padding: '6px 22px 14px' }}>
               {loadingBarang
                 ? <LoadingSkeleton variant="list" />
                 : lowStockItems.length === 0
                   ? (
-                    <div style={{ textAlign: 'center', padding: '24px 0', color: '#98a2b3', fontSize: '13px' }}>
+                    <div style={{ textAlign: 'center', padding: '32px 0', color: '#98a2b3', fontSize: '13px' }}>
                       Semua stok dalam kondisi aman
                     </div>
                   )
-                  : lowStockItems.map(it => {
-                    const ratio = Math.min(100, Math.round((it.stok / ((it.stokMinimum || 1) * 3)) * 100))
-                    const pColor = progressColor(it.stok, it.stokMinimum)
-                    return (
-                      <div key={it.id} style={{ padding: '12px 0', borderBottom: '1px solid #eef1f5' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-                          <div>
-                            <b style={{ fontWeight: 600, fontSize: '13.5px', color: '#0e1726' }}>{it.namaBarang}</b>
-                            {' '}
-                            <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '12px', color: '#6b7689' }}>{it.kodeBarang}</span>
+                  : (
+                    <>
+                      {lowStockItems.map(it => {
+                        const ratio   = Math.min(100, Math.round((it.stok / ((it.stokMinimum || 1) * 3)) * 100))
+                        const pColor  = progressColor(it.stok, it.stokMinimum)
+                        const deficit = Math.max(0, it.stokMinimum - it.stok)
+                        return (
+                          <div key={it.id} style={{ padding: '11px 0', borderBottom: '1px solid #eef1f5' }}>
+                            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '8px', marginBottom: '7px' }}>
+                              <div style={{ flex: 1, minWidth: 0 }}>
+                                <b style={{ fontWeight: 600, fontSize: '13px', color: '#0e1726', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                  {it.namaBarang}
+                                </b>
+                                <span style={{ fontSize: '11.5px', color: '#6b7689', fontFamily: "'JetBrains Mono', monospace" }}>
+                                  {it.kodeBarang}
+                                  {deficit > 0 && (
+                                    <span style={{ color: '#c0341b', fontWeight: 600, marginLeft: '6px' }}>
+                                      butuh +{deficit} {it.satuan}
+                                    </span>
+                                  )}
+                                </span>
+                              </div>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                                <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '12.5px', whiteSpace: 'nowrap' }}>
+                                  <b style={{ color: pColor }}>{it.stok}</b>
+                                  <span style={{ color: '#98a2b3' }}> / {it.stokMinimum}</span>
+                                </span>
+                                <button
+                                  onClick={() => navigate('/admin/stok/masuk')}
+                                  style={{
+                                    height: '28px', padding: '0 10px', borderRadius: '7px',
+                                    border: '1px solid #dfe4ec', background: '#f7f9fb',
+                                    fontSize: '11.5px', fontWeight: 600, color: '#3c4658',
+                                    cursor: 'pointer', fontFamily: 'inherit', transition: 'all .14s',
+                                    whiteSpace: 'nowrap',
+                                  }}
+                                  onMouseEnter={e => { e.currentTarget.style.background = '#0e1726'; e.currentTarget.style.color = '#fff'; e.currentTarget.style.borderColor = '#0e1726' }}
+                                  onMouseLeave={e => { e.currentTarget.style.background = '#f7f9fb'; e.currentTarget.style.color = '#3c4658'; e.currentTarget.style.borderColor = '#dfe4ec' }}
+                                >
+                                  Restock
+                                </button>
+                              </div>
+                            </div>
+                            <div style={{ height: '6px', borderRadius: '999px', background: '#e4e8ee', overflow: 'hidden' }}>
+                              <div style={{ height: '100%', width: `${ratio}%`, borderRadius: '999px', background: pColor, transition: 'width .3s' }} />
+                            </div>
                           </div>
-                          <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '12.5px', whiteSpace: 'nowrap' }}>
-                            <b style={{ color: '#0e1726' }}>{it.stok}</b>
-                            <span style={{ color: '#6b7689' }}> / min {it.stokMinimum}</span>
-                          </div>
-                        </div>
-                        <div style={{ height: '7px', borderRadius: '999px', background: '#e4e8ee', overflow: 'hidden' }}>
-                          <div style={{ height: '100%', width: `${ratio}%`, borderRadius: '999px', background: pColor, transition: 'width .3s' }} />
-                        </div>
-                      </div>
-                    )
-                  })
+                        )
+                      })}
+                      <button
+                        onClick={() => navigate('/admin/laporan/stok?sort=low')}
+                        style={{
+                          marginTop: '12px', width: '100%', padding: '8px', borderRadius: '9px',
+                          border: '1px dashed #dfe4ec', background: 'transparent', cursor: 'pointer',
+                          fontSize: '12.5px', fontWeight: 500, color: '#6b7689', fontFamily: 'inherit',
+                          transition: 'background .14s, color .14s',
+                        }}
+                        onMouseEnter={e => { e.currentTarget.style.background = '#f7f9fb'; e.currentTarget.style.color = '#0e1726' }}
+                        onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#6b7689' }}
+                      >
+                        Lihat semua laporan stok →
+                      </button>
+                    </>
+                  )
               }
             </div>
-          </Card>
-
-        </div>
+          )}
+        </Card>
       </div>
+
+      {/* ── Analisis: Top Barang / Top Staf tabs ── */}
+      <Card style={{ marginTop: '16px' }}>
+        <CardHead
+          title="Analisis Periode (30 Hari Terakhir)"
+          sub="Evaluasi barang paling banyak diminta & staf paling aktif"
+          right={
+            <div style={{ display: 'flex', gap: '6px', background: '#f7f9fb', borderRadius: '10px', padding: '4px' }}>
+              {[
+                { key: 'barang', label: 'Top Barang' },
+                { key: 'staf',   label: 'Top Staf' },
+              ].map(tab => (
+                <button
+                  key={tab.key}
+                  onClick={() => setActiveTab(tab.key)}
+                  style={{
+                    padding: '6px 16px', borderRadius: '7px', border: 0,
+                    fontFamily: 'inherit', fontSize: '13px', fontWeight: 600,
+                    cursor: 'pointer', transition: 'all .15s',
+                    background: activeTab === tab.key ? '#fff' : 'transparent',
+                    color: activeTab === tab.key ? '#0e1726' : '#6b7689',
+                    boxShadow: activeTab === tab.key ? '0 1px 3px rgba(14,23,38,.1)' : 'none',
+                  }}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          }
+        />
+        <div style={{ padding: '0 22px 14px' }}>
+          {activeTab === 'barang' ? (
+            isLoading
+              ? <LoadingSkeleton variant="list" />
+              : topBarang.length === 0
+                ? (
+                  <div style={{ textAlign: 'center', padding: '28px 0', color: '#98a2b3', fontSize: '13px' }}>
+                    Belum ada data permintaan bulan ini
+                  </div>
+                )
+                : topBarang.map((item, i) => (
+                  <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '14px', padding: '13px 0', borderBottom: '1px solid #eef1f5' }}>
+                    <span style={{
+                      width: '28px', height: '28px', borderRadius: '50%', flexShrink: 0,
+                      background: i === 0 ? '#fef9c3' : i === 1 ? '#eef1f6' : i === 2 ? '#fce4df' : '#f7f9fb',
+                      color: i === 0 ? '#854d0e' : i === 1 ? '#475569' : i === 2 ? '#9f1239' : '#6b7689',
+                      fontWeight: 800, fontSize: '12.5px',
+                      display: 'grid', placeItems: 'center',
+                    }}>
+                      {i + 1}
+                    </span>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <b style={{ fontSize: '13.5px', color: '#0e1726', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {item.namaBarang}
+                      </b>
+                      <span style={{ fontSize: '12px', color: '#6b7689', fontFamily: "'JetBrains Mono', monospace" }}>
+                        {item.kodeBarang}
+                      </span>
+                    </div>
+                    <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                      <div style={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 700, fontSize: '14px', color: '#c0341b' }}>
+                        {item.totalKeluar}
+                      </div>
+                      <div style={{ fontSize: '11px', color: '#98a2b3' }}>{item.satuan} keluar</div>
+                    </div>
+                  </div>
+                ))
+          ) : (
+            isLoading
+              ? <LoadingSkeleton variant="list" />
+              : topStaf.length === 0
+                ? (
+                  <div style={{ textAlign: 'center', padding: '28px 0', color: '#98a2b3', fontSize: '13px' }}>
+                    Belum ada data permintaan bulan ini
+                  </div>
+                )
+                : topStaf.map((staf, i) => (
+                  <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '14px', padding: '13px 0', borderBottom: '1px solid #eef1f5' }}>
+                    <span style={{
+                      width: '28px', height: '28px', borderRadius: '50%', flexShrink: 0,
+                      background: i === 0 ? '#fef9c3' : i === 1 ? '#eef1f6' : '#fce4df',
+                      color: i === 0 ? '#854d0e' : i === 1 ? '#475569' : '#9f1239',
+                      fontWeight: 800, fontSize: '12.5px',
+                      display: 'grid', placeItems: 'center',
+                    }}>
+                      {i + 1}
+                    </span>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <b style={{ fontSize: '13.5px', color: '#0e1726', display: 'block' }}>{staf.nama}</b>
+                      <span style={{ fontSize: '12px', color: '#6b7689' }}>{staf.divisi ?? '—'}</span>
+                    </div>
+                    <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                      <div style={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 700, fontSize: '14px', color: '#0e1726' }}>
+                        {staf.totalPermintaan}
+                      </div>
+                      <div style={{ fontSize: '11px', color: '#98a2b3' }}>permintaan</div>
+                    </div>
+                  </div>
+                ))
+          )}
+        </div>
+      </Card>
 
       <PermintaanDetailDialog
         id={selectedPermintaanId}

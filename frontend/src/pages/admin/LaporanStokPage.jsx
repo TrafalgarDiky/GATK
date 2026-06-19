@@ -1,10 +1,18 @@
-import { useEffect, useRef, useState } from 'react'
-import { Download, Box, Package, AlertTriangle } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { Download, Box, Package, AlertTriangle, ArrowUpDown } from 'lucide-react'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { DataTable } from '@/components/shared/DataTable'
 import { Toolbar, BtnOutline, CodePill } from '@/components/shared/GatkUI'
 import { useLaporanStok } from '@/hooks/useLaporan'
 import { exportCsv } from '@/utils/exportCsv'
+
+const SORT_OPTIONS = [
+  { value: 'kode_asc',  label: 'Kode Barang (A→Z)' },
+  { value: 'nama_asc',  label: 'Nama Barang (A→Z)' },
+  { value: 'stok_asc',  label: 'Stok Terkritis Dulu' },
+  { value: 'stok_desc', label: 'Stok Terbanyak Dulu' },
+]
 
 function StokStatusPill({ stok, min }) {
   const isEmpty = stok <= 0
@@ -50,8 +58,14 @@ function KpiCard({ label, value, tintBg, tintColor, Icon, foot }) {
 }
 
 export default function LaporanStokPage() {
+  const [searchParams] = useSearchParams()
+
   const [search, setSearch]             = useState('')
   const [debouncedSearch, setDebounced] = useState('')
+  const [sortField, setSortField]       = useState(() => {
+    return searchParams.get('sort') === 'low' ? 'stok_asc' : 'kode_asc'
+  })
+
   const debounceRef = useRef(null)
 
   useEffect(() => {
@@ -64,8 +78,19 @@ export default function LaporanStokPage() {
     debouncedSearch ? { search: debouncedSearch } : {}
   )
 
-  const items   = data?.items   ?? []
-  const summary = data?.summary ?? {}
+  const rawItems = data?.items ?? []
+  const summary  = data?.summary ?? {}
+
+  const items = useMemo(() => {
+    const sorted = [...rawItems]
+    switch (sortField) {
+      case 'stok_asc':  return sorted.sort((a, b) => a.stok - b.stok)
+      case 'stok_desc': return sorted.sort((a, b) => b.stok - a.stok)
+      case 'nama_asc':  return sorted.sort((a, b) => a.namaBarang.localeCompare(b.namaBarang))
+      case 'kode_asc':
+      default:          return sorted.sort((a, b) => a.kodeBarang.localeCompare(b.kodeBarang))
+    }
+  }, [rawItems, sortField])
 
   const columns = [
     { key: 'kodeBarang', header: 'Kode', render: v => <CodePill>{v}</CodePill> },
@@ -83,7 +108,7 @@ export default function LaporanStokPage() {
               background: v <= 0 ? '#c0341b' : v <= row.stokMinimum ? '#b45309' : '#15803d',
             }} />
           </div>
-          <span style={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 600, fontSize: '13.5px', color: '#0e1726' }}>
+          <span style={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 600, fontSize: '13.5px', color: v <= 0 ? '#c0341b' : v <= row.stokMinimum ? '#b45309' : '#0e1726' }}>
             {v}
           </span>
         </div>
@@ -140,8 +165,8 @@ export default function LaporanStokPage() {
         <KpiCard label="Total Barang" value={summary.totalBarang} tintBg="#e7eefe" tintColor="#2563eb" Icon={Box} foot="Jenis terdaftar" />
         <KpiCard label="Total Unit" value={summary.totalUnit} tintBg="#eef1f6" tintColor="#3c4658" Icon={Package} foot="Akumulasi seluruh stok" />
         <KpiCard label="Low Stock" value={summary.lowStockCount}
-          tintBg={summary.lowStockCount > 0 ? '#fcefcf' : '#dcf3e3'}
-          tintColor={summary.lowStockCount > 0 ? '#b45309' : '#15803d'}
+          tintBg={summary.lowStockCount > 0 ? '#fce4df' : '#dcf3e3'}
+          tintColor={summary.lowStockCount > 0 ? '#c0341b' : '#15803d'}
           Icon={AlertTriangle}
           foot={summary.lowStockCount > 0 ? 'Perlu perhatian' : 'Semua aman'} />
       </div>
@@ -150,7 +175,25 @@ export default function LaporanStokPage() {
         searchValue={search}
         onSearchChange={e => setSearch(e.target.value)}
         searchPlaceholder="Cari kode atau nama barang…"
-      />
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <ArrowUpDown size={14} style={{ color: '#6b7689', flexShrink: 0 }} />
+          <select
+            value={sortField}
+            onChange={e => setSortField(e.target.value)}
+            style={{
+              height: '42px', padding: '0 10px', borderRadius: '10px',
+              border: '1px solid #e4e8ee', background: '#fff',
+              fontSize: '13px', color: '#0e1726', cursor: 'pointer',
+              fontFamily: 'inherit', outline: 'none',
+            }}
+          >
+            {SORT_OPTIONS.map(o => (
+              <option key={o.value} value={o.value}>{o.label}</option>
+            ))}
+          </select>
+        </div>
+      </Toolbar>
 
       <DataTable
         columns={columns}

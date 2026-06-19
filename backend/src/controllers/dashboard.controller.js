@@ -6,6 +6,7 @@
 
 import { asyncHandler } from '../utils/async-handler.js';
 import { sendSuccess } from '../utils/response.js';
+import { adminDashboardQuerySchema } from '../validators/dashboard.schema.js';
 import {
   getAdminDashboard as getAdminDashboardService,
   getStaffDashboard as getStaffDashboardService,
@@ -19,8 +20,9 @@ import {
  * - 403 FORBIDDEN : bukan ADMIN
  * - 401           : middleware chain
  */
-export const getAdminDashboard = asyncHandler(async (_req, res) => {
-  const data = await getAdminDashboardService();
+export const getAdminDashboard = asyncHandler(async (req, res) => {
+  const { days } = adminDashboardQuerySchema.parse(req.query);
+  const data = await getAdminDashboardService({ days });
 
   return sendSuccess(res, { data });
 });

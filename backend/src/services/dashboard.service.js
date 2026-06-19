@@ -90,8 +90,9 @@ function mapStockMovementByJenis(groups) {
  *   delivery: { completedCount: number, windowDays: number, from: string, to: string },
  * }>}
  */
-export async function getAdminDashboard() {
-  const window = buildUtcWindow(DASHBOARD_ADMIN_MOVEMENT_WINDOW_DAYS);
+export async function getAdminDashboard({ days = DASHBOARD_ADMIN_MOVEMENT_WINDOW_DAYS } = {}) {
+  const window = buildUtcWindow(days);
+  const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
 
   const [
     barangAgg,
@@ -100,6 +101,8 @@ export async function getAdminDashboard() {
     movementGroups,
     completedCount,
     weeklyFlowLogs,
+    topBarangGroups,
+    topStafGroups,
   ] = await Promise.all([
     prisma.barang.aggregate({
       _count: { _all: true },
@@ -129,22 +132,88 @@ export async function getAdminDashboard() {
         },
       },
     }),
-    // Fetch raw log entries for sparkline (units out per day, last 7 days)
+    // Fetch raw log entries for grouped chart (with jenis, last 7 days)
     prisma.logStok.findMany({
       where: {
         createdAt: { gte: window.fromDate, lte: window.toDate },
       },
-      select: { perubahan: true, createdAt: true },
+      select: { perubahan: true, createdAt: true, jenis: true },
+    }),
+    // Top 5 barang paling banyak diminta (30 hari terakhir)
+    prisma.logStok.groupBy({
+      by: ['barangId'],
+      where: {
+        jenis: 'PERMINTAAN_DISETUJUI',
+        createdAt: { gte: thirtyDaysAgo },
+      },
+      _sum: { perubahan: true },
+      orderBy: { _sum: { perubahan: 'asc' } },
+      take: 5,
+    }),
+    // Top 3 staf paling banyak request (30 hari terakhir)
+    prisma.permintaan.groupBy({
+      by: ['pemintaId'],
+      where: { createdAt: { gte: thirtyDaysAgo } },
+      _count: { _all: true },
+      orderBy: { _count: { _all: 'desc' } },
+      take: 3,
     }),
   ]);
 
-  // Build 7-bucket sparkline: bucket[0] = oldest day, bucket[6] = today
-  const weeklyFlow = Array(7).fill(0);
+  // Enrich top barang and top staf with names in parallel
+  const topBarangIds = topBarangGroups.map((g) => g.barangId).filter(Boolean);
+  const topStafIds   = topStafGroups.map((g) => g.pemintaId).filter(Boolean);
+
+  const [topBarangRows, topStafRows] = await Promise.all([
+    topBarangIds.length > 0
+      ? prisma.barang.findMany({
+          where: { id: { in: topBarangIds } },
+          select: { id: true, kodeBarang: true, namaBarang: true, satuan: true },
+        })
+      : [],
+    topStafIds.length > 0
+      ? prisma.user.findMany({
+          where: { id: { in: topStafIds } },
+          select: { id: true, nama: true, divisi: true },
+        })
+      : [],
+  ]);
+
+  const barangMap = new Map(topBarangRows.map((b) => [b.id, b]));
+  const stafMap   = new Map(topStafRows.map((u) => [u.id, u]));
+
+  const topBarang = topBarangGroups
+    .filter((g) => g.barangId && barangMap.has(g.barangId))
+    .map((g) => ({
+      kodeBarang: barangMap.get(g.barangId).kodeBarang,
+      namaBarang: barangMap.get(g.barangId).namaBarang,
+      satuan:     barangMap.get(g.barangId).satuan,
+      totalKeluar: Math.abs(g._sum.perubahan ?? 0),
+    }));
+
+  const topStaf = topStafGroups
+    .filter((g) => stafMap.has(g.pemintaId))
+    .map((g) => ({
+      nama:            stafMap.get(g.pemintaId).nama,
+      divisi:          stafMap.get(g.pemintaId).divisi ?? null,
+      totalPermintaan: g._count._all,
+    }));
+
+  // Build N-bucket arrays split by jenis: bucket[0] = oldest day, bucket[N-1] = today
+  const weeklyFlow        = Array(days).fill(0);
+  const weeklyFlowRestock = Array(days).fill(0);
+  const weeklyFlowOutflow = Array(days).fill(0);
   const nowMs = Date.now();
+
   for (const log of weeklyFlowLogs) {
     const daysAgo = Math.floor((nowMs - new Date(log.createdAt).getTime()) / 86_400_000);
-    if (daysAgo >= 0 && daysAgo < 7) {
-      weeklyFlow[6 - daysAgo] += Math.abs(log.perubahan);
+    if (daysAgo >= 0 && daysAgo < days) {
+      weeklyFlow[days - 1 - daysAgo] += Math.abs(log.perubahan);
+      if (log.jenis === 'RESTOCK') {
+        weeklyFlowRestock[days - 1 - daysAgo] += log.perubahan;
+      } else if (log.jenis === 'PERMINTAAN_DISETUJUI') {
+        weeklyFlowOutflow[days - 1 - daysAgo] += Math.abs(log.perubahan);
+      }
     }
   }
 
@@ -166,6 +235,8 @@ export async function getAdminDashboard() {
       to: window.to,
       byJenis,
       weeklyFlow,
+      weeklyFlowRestock,
+      weeklyFlowOutflow,
       totalUnitsOut,
     },
     delivery: {
@@ -174,6 +245,8 @@ export async function getAdminDashboard() {
       from: window.from,
       to: window.to,
     },
+    topBarang,
+    topStaf,
   };
 }
 

@@ -2,15 +2,33 @@
  * src/validators/dashboard.schema.js
  *
  * Zod schema untuk endpoint dashboard (Phase 6).
- * Step 6.1: admin tanpa query params (window pergerakan stok fixed 7 hari).
  */
 
+import { z } from 'zod';
+
 // =============================================================
-// Constants -- locked Phase 6 dashboard admin
+// Constants
 // =============================================================
 
-/** Window agregat pergerakan stok & distribusi selesai di dashboard admin. */
+/** Default window jika tidak ada query param. */
 export const DASHBOARD_ADMIN_MOVEMENT_WINDOW_DAYS = 7;
+
+/** Nilai days yang diizinkan untuk filter chart. */
+export const ALLOWED_DAYS = [7, 14, 30];
+
+// =============================================================
+// Query schema -- admin dashboard
+// =============================================================
+
+export const adminDashboardQuerySchema = z.object({
+  days: z
+    .string()
+    .optional()
+    .transform((v) => (v ? parseInt(v, 10) : DASHBOARD_ADMIN_MOVEMENT_WINDOW_DAYS))
+    .refine((v) => ALLOWED_DAYS.includes(v), {
+      message: `days harus salah satu dari: ${ALLOWED_DAYS.join(', ')}`,
+    }),
+});
 
 /** Maksimal baris permintaan terbaru di dashboard staff (L5). */
 export const DASHBOARD_STAFF_RECENT_LIMIT = 5;
