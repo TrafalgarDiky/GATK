@@ -6,6 +6,16 @@ import { BtnOutline, CodePill } from '@/components/shared/GatkUI'
 import { useLaporanMutasi } from '@/hooks/useLaporan'
 import { exportCsv } from '@/utils/exportCsv'
 
+function fmtDate(iso) {
+  if (!iso) return '—'
+  return new Date(iso).toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' })
+}
+
+function fmtNum(v) {
+  if (v == null) return '—'
+  return v.toLocaleString('id-ID')
+}
+
 const now = new Date()
 const DEF_FROM = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString().slice(0, 10)
 const DEF_TO   = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0)).toISOString().slice(0, 10)
@@ -42,42 +52,85 @@ export default function LaporanMutasiPage() {
 
   const MONO = { fontFamily: "'JetBrains Mono', monospace", fontWeight: 600 }
 
+  const JENIS_BADGE = {
+    RESTOCK:              { label: 'Restock',     bg: '#dcf3e3', color: '#15803d' },
+    PENYESUAIAN:          { label: 'Penyesuaian', bg: '#fcefcf', color: '#b45309' },
+    PERMINTAAN_DISETUJUI: { label: 'Permintaan',  bg: '#e7eefe', color: '#2563eb' },
+  }
+
+  const JENIS_DESC = {
+    RESTOCK:              'Stok bertambah karena restock',
+    PENYESUAIAN:          'Stok disesuaikan (log stok manual)',
+    PERMINTAAN_DISETUJUI: 'Stok berkurang karena pengeluaran permintaan',
+  }
+
   const columns = [
     { key: 'kodeBarang', header: 'Kode', render: v => <CodePill>{v}</CodePill> },
     { key: 'namaBarang', header: 'Nama Barang', render: v => <span style={{ fontWeight: 600, color: '#0e1726' }}>{v}</span> },
     { key: 'satuan', header: 'Satuan', className: 'text-center', render: v => <span style={{ color: '#6b7689' }}>{v}</span> },
     {
-      key: 'restock', header: 'Restock', className: 'text-right',
+      key: 'saldoAwal', header: 'Saldo Awal', className: 'text-right',
+      render: v => <span style={{ ...MONO, color: '#3c4658' }}>{fmtNum(v)}</span>,
+    },
+    {
+      key: 'masuk', header: 'Masuk (+)', className: 'text-right',
       render: v => (
         <span style={{ ...MONO, color: v > 0 ? '#15803d' : '#9aa3b0' }}>
-          {v > 0 ? `+${v}` : '—'}
+          {v > 0 ? `+${fmtNum(v)}` : '—'}
         </span>
       ),
     },
     {
-      key: 'penyesuaian', header: 'Penyesuaian', className: 'text-right',
-      render: v => (
-        <span style={{ ...MONO, color: v > 0 ? '#15803d' : v < 0 ? '#c0341b' : '#9aa3b0' }}>
-          {v > 0 ? `+${v}` : v < 0 ? v : '—'}
-        </span>
-      ),
-    },
-    {
-      key: 'permintaan', header: 'Permintaan', className: 'text-right',
+      key: 'keluar', header: 'Keluar (−)', className: 'text-right',
       render: v => (
         <span style={{ ...MONO, color: v > 0 ? '#c0341b' : '#9aa3b0' }}>
-          {v > 0 ? `−${v}` : '—'}
+          {v > 0 ? `−${fmtNum(v)}` : '—'}
         </span>
       ),
     },
     {
-      key: 'netChange', header: 'Net', className: 'text-right',
+      key: 'noRef', header: 'No. Ref',
+      render: v => v
+        ? <span style={{ ...MONO, fontSize: '11.5px', color: '#6b7689' }} title={v}>{v.slice(0, 8)}…</span>
+        : <span style={{ color: '#c4c9d4' }}>—</span>,
+    },
+    {
+      key: 'jenis', header: 'Keterangan',
+      render: (v, row) => {
+        const badge = JENIS_BADGE[v] ?? { label: v, bg: '#eef1f6', color: '#3c4658' }
+        const desc  = row.keterangan ?? JENIS_DESC[v] ?? ''
+        return (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', minWidth: '180px' }}>
+            <span style={{
+              display: 'inline-block', padding: '2px 8px', borderRadius: '6px',
+              fontSize: '11px', fontWeight: 700, letterSpacing: '.04em',
+              background: badge.bg, color: badge.color, width: 'fit-content',
+            }}>{badge.label}</span>
+            {desc && <span style={{ fontSize: '11.5px', color: '#6b7689', lineHeight: 1.4 }}>{desc}</span>}
+          </div>
+        )
+      },
+    },
+    {
+      key: 'namaUser', header: 'Oleh',
+      render: (v, row) => (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+          <span style={{ fontWeight: 600, color: '#0e1726', fontSize: '13px' }}>{v}</span>
+          {row.divisi && (
+            <span style={{
+              fontSize: '10.5px', fontWeight: 700, color: '#6b7689',
+              background: '#eef1f6', borderRadius: '5px', padding: '1px 6px',
+              width: 'fit-content', letterSpacing: '.03em',
+            }}>{row.divisi}</span>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'saldoAkhir', header: 'Saldo Akhir', className: 'text-right',
       render: v => (
-        <span style={{
-          ...MONO, fontWeight: 700,
-          color: v > 0 ? '#15803d' : v < 0 ? '#c0341b' : '#9aa3b0',
-        }}>
-          {v > 0 ? `+${v}` : v === 0 ? '0' : v}
+        <span style={{ ...MONO, fontWeight: 700, color: v != null ? '#0e1726' : '#9aa3b0' }}>
+          {fmtNum(v)}
         </span>
       ),
     },
@@ -87,18 +140,23 @@ export default function LaporanMutasiPage() {
     <>
       <PageHeader
         title="Laporan Mutasi Stok"
-        subtitle="Riwayat seluruh mutasi stok: restock, penyesuaian, dan permintaan"
+        subtitle="Buku besar mutasi stok per transaksi: saldo awal, masuk, keluar, dan saldo akhir"
         action={
           <BtnOutline onClick={() => exportCsv(
             `laporan-mutasi-${applied.from}-${applied.to}.csv`,
             [
-              { label: 'Kode',        key: 'kodeBarang' },
+              { label: 'Tanggal',     key: row => fmtDate(row.tanggal) },
+              { label: 'Kode Barang', key: 'kodeBarang' },
               { label: 'Nama Barang', key: 'namaBarang' },
               { label: 'Satuan',      key: 'satuan' },
-              { label: 'Restock',     key: 'restock' },
-              { label: 'Penyesuaian', key: 'penyesuaian' },
-              { label: 'Permintaan',  key: row => row.permintaan > 0 ? `-${row.permintaan}` : '0' },
-              { label: 'Net',         key: row => row.netChange > 0 ? `+${row.netChange}` : row.netChange },
+              { label: 'Saldo Awal',  key: row => row.saldoAwal ?? '' },
+              { label: 'Masuk (+)',   key: row => row.masuk > 0 ? row.masuk : '' },
+              { label: 'Keluar (-)',  key: row => row.keluar > 0 ? row.keluar : '' },
+              { label: 'No. Ref',     key: row => row.noRef ?? '' },
+              { label: 'Keterangan',  key: row => row.keterangan ?? (JENIS_DESC[row.jenis] ?? row.jenis) },
+              { label: 'Nama User',   key: 'namaUser' },
+              { label: 'Divisi',      key: 'divisi' },
+              { label: 'Saldo Akhir', key: row => row.saldoAkhir ?? '' },
             ],
             items,
           )}>

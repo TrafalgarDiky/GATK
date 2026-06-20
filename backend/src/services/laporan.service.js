@@ -285,79 +285,47 @@ export async function getLaporanStokSnapshot(query = {}) {
  */
 export async function getLaporanStokMutasi(period) {
   const { from, to } = period;
-  const createdAtFilter = {
-    gte: from,
-    lte: to,
-  };
+  const createdAtFilter = { gte: from, lte: to };
 
-  const [jenisGroups, barangJenisGroups, totalLog] = await Promise.all([
+  const [jenisGroups, totalLog, logEntries] = await Promise.all([
     prisma.logStok.groupBy({
       by: ['jenis'],
       where: { createdAt: createdAtFilter },
       _count: { _all: true },
       _sum: { perubahan: true },
     }),
-    prisma.logStok.groupBy({
-      by: ['barangId', 'jenis'],
+    prisma.logStok.count({ where: { createdAt: createdAtFilter } }),
+    prisma.logStok.findMany({
       where: { createdAt: createdAtFilter },
-      _sum: { perubahan: true },
-    }),
-    prisma.logStok.count({
-      where: { createdAt: createdAtFilter },
+      include: {
+        barang: { select: { kodeBarang: true, namaBarang: true, satuan: true } },
+        admin:  { select: { nama: true, divisi: true } },
+      },
+      orderBy: [{ createdAt: 'asc' }],
     }),
   ]);
 
-  if (barangJenisGroups.length === 0) {
-    return {
-      period: {
-        from: from.toISOString(),
-        to: to.toISOString(),
-      },
-      summary: {
-        totalLog,
-        byJenis: mapMutasiByJenis(jenisGroups),
-      },
-      items: [],
-    };
-  }
-
-  const mutasiByBarang = mapMutasiPerBarang(barangJenisGroups);
-  const barangIds = [...mutasiByBarang.keys()];
-
-  const barangRows = await prisma.barang.findMany({
-    where: { id: { in: barangIds } },
-    select: {
-      id: true,
-      kodeBarang: true,
-      namaBarang: true,
-      satuan: true,
-    },
-  });
-
-  const barangById = new Map(barangRows.map((row) => [row.id, row]));
-
-  const items = barangIds
-    .map((barangId) => {
-      const agg = mutasiByBarang.get(barangId);
-      const barang = barangById.get(barangId);
-
-      return {
-        barangId,
-        kodeBarang: barang?.kodeBarang ?? '',
-        namaBarang: barang?.namaBarang ?? '',
-        satuan: barang?.satuan ?? '',
-        restock: agg?.restock ?? 0,
-        penyesuaian: agg?.penyesuaian ?? 0,
-        permintaan: agg?.permintaan ?? 0,
-        netChange: agg?.netChange ?? 0,
-      };
-    })
-    .sort((a, b) => a.kodeBarang.localeCompare(b.kodeBarang));
+  const items = logEntries.map((log) => ({
+    id:         log.id,
+    tanggal:    log.createdAt.toISOString(),
+    kodeBarang: log.barang?.kodeBarang ?? '',
+    namaBarang: log.barang?.namaBarang ?? '',
+    satuan:     log.barang?.satuan     ?? '',
+    jenis:      log.jenis,
+    saldoAwal:  log.stokSesudah != null ? log.stokSesudah - log.perubahan : null,
+    masuk:      log.perubahan > 0 ? log.perubahan       : 0,
+    keluar:     log.perubahan < 0 ? Math.abs(log.perubahan) : 0,
+    noRef:      log.referensiId ?? null,
+    keterangan: log.keterangan ?? null,
+    namaUser:   log.admin?.nama   ?? '',
+    divisi:     log.admin?.divisi ?? '',
+    saldoAkhir: log.stokSesudah,
+  }));
 
   return {
     period: {
       from: from.toISOString(),
-      to: to.toISOString(),
+      to:   to.toISOString(),
     },
     summary: {
       totalLog,
