@@ -305,22 +305,60 @@ export async function getLaporanStokMutasi(period) {
     }),
   ]);
 
-  const items = logEntries.map((log) => ({
-    id:         log.id,
-    tanggal:    log.createdAt.toISOString(),
-    kodeBarang: log.barang?.kodeBarang ?? '',
-    namaBarang: log.barang?.namaBarang ?? '',
-    satuan:     log.barang?.satuan     ?? '',
-    jenis:      log.jenis,
-    saldoAwal:  log.stokSesudah != null ? log.stokSesudah - log.perubahan : null,
-    masuk:      log.perubahan > 0 ? log.perubahan       : 0,
-    keluar:     log.perubahan < 0 ? Math.abs(log.perubahan) : 0,
-    noRef:      log.referensiId ?? null,
-    keterangan: log.keterangan ?? null,
-    namaUser:   log.admin?.nama   ?? '',
-    divisi:     log.admin?.divisi ?? '',
-    saldoAkhir: log.stokSesudah,
-  }));
+  // Resolve referensiId ke label yang readable secara batch
+  const permintaanIds = logEntries
+    .filter((l) => l.jenis === 'PERMINTAAN_DISETUJUI' && l.referensiId)
+    .map((l) => l.referensiId);
+
+  const stokMasukIds = logEntries
+    .filter((l) => l.jenis === 'RESTOCK' && l.referensiId)
+    .map((l) => l.referensiId);
+
+  const [permintaanRows, stokMasukRows] = await Promise.all([
+    permintaanIds.length
+      ? prisma.permintaan.findMany({
+          where: { id: { in: permintaanIds } },
+          select: { id: true, kodePermintaan: true },
+        })
+      : [],
+    stokMasukIds.length
+      ? prisma.stokMasuk.findMany({
+          where: { id: { in: stokMasukIds } },
+          select: { id: true, kodeRestock: true, sumber: true },
+        })
+      : [],
+  ]);
+
+  const permintaanMap = new Map(permintaanRows.map((r) => [r.id, r.kodePermintaan]));
+  const stokMasukMap  = new Map(stokMasukRows.map((r)  => [r.id, r.kodeRestock ?? r.sumber]));
+
+  const items = logEntries.map((log) => {
+    let noRef = null;
+    if (log.jenis === 'PERMINTAAN_DISETUJUI' && log.referensiId) {
+      noRef = permintaanMap.get(log.referensiId) ?? null;
+    } else if (log.jenis === 'RESTOCK' && log.referensiId) {
+      noRef = stokMasukMap.get(log.referensiId) ?? null;
+    } else if (log.jenis === 'PENYESUAIAN' && log.referensiId?.startsWith('ADJ-')) {
+      noRef = log.referensiId;
+    }
+
+    return {
+      id:         log.id,
+      tanggal:    log.createdAt.toISOString(),
+      kodeBarang: log.barang?.kodeBarang ?? '',
+      namaBarang: log.barang?.namaBarang ?? '',
+      satuan:     log.barang?.satuan     ?? '',
+      jenis:      log.jenis,
+      saldoAwal:  log.stokSesudah != null ? log.stokSesudah - log.perubahan : null,
+      masuk:      log.perubahan > 0 ? log.perubahan           : 0,
+      keluar:     log.perubahan < 0 ? Math.abs(log.perubahan) : 0,
+      noRef,
+      keterangan: log.keterangan ?? null,
+      namaUser:   log.admin?.nama   ?? '',
+      divisi:     log.admin?.divisi ?? '',
+      saldoAkhir: log.stokSesudah,
+    };
+  });
 
   return {
     period: {

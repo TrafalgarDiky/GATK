@@ -31,6 +31,7 @@ export function toSafeStokMasuk(record) {
 
   return {
     id: record.id,
+    kodeRestock: record.kodeRestock ?? null,
     barangId: record.barangId,
     jumlahMasuk: record.jumlahMasuk,
     sumber: record.sumber,
@@ -186,8 +187,15 @@ export async function restockBarang(adminId, data) {
       select: { id: true, kodeBarang: true, stok: true },
     });
 
+    const tahun = new Date().getFullYear();
+    const countTahunIni = await tx.stokMasuk.count({
+      where: { createdAt: { gte: new Date(`${tahun}-01-01`) } },
+    });
+    const kodeRestock = `RS-${tahun}-${String(countTahunIni + 1).padStart(3, '0')}`;
+
     const stokMasuk = await tx.stokMasuk.create({
       data: {
+        kodeRestock,
         barangId: data.barangId,
         jumlahMasuk: data.jumlahMasuk,
         sumber: data.sumber,
@@ -282,19 +290,13 @@ export async function penyesuaianStok(adminId, data) {
       },
     });
 
-    // Self-reference: referensiId = logStok.id agar kolom REFERENSI tidak kosong
-    await tx.logStok.update({
-      where: { id: logStok.id },
-      data: { referensiId: logStok.id },
-    });
-
     return {
       barang: {
         id: updatedBarang.id,
         kodeBarang: updatedBarang.kodeBarang,
         stok: updatedBarang.stok,
       },
-      logStok: toSafeLogStok({ ...logStok, referensiId: logStok.id }),
+      logStok: toSafeLogStok(logStok),
     };
   });
 }

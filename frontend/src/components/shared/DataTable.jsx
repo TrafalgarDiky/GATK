@@ -58,6 +58,7 @@ export function DataTable({
                     borderBottom: '1px solid #e4e8ee',
                     whiteSpace: 'nowrap',
                     background: '#f7f9fb',
+                    ...col.style,
                   }}
                 >
                   {col.header}
@@ -83,6 +84,7 @@ export function DataTable({
                       verticalAlign: 'middle',
                       textAlign: col.className?.includes('text-right') ? 'right'
                         : col.className?.includes('text-center') ? 'center' : 'left',
+                      ...col.style,
                     }}
                   >
                     {col.render

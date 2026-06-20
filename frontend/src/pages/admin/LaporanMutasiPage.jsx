@@ -81,7 +81,7 @@ export default function LaporanMutasiPage() {
       ),
     },
     {
-      key: 'keluar', header: 'Keluar (−)', className: 'text-right',
+      key: 'keluar', header: 'Keluar (−)', className: 'text-right', style: { paddingRight: '28px' },
       render: v => (
         <span style={{ ...MONO, color: v > 0 ? '#c0341b' : '#9aa3b0' }}>
           {v > 0 ? `−${fmtNum(v)}` : '—'}
@@ -89,9 +89,9 @@ export default function LaporanMutasiPage() {
       ),
     },
     {
-      key: 'noRef', header: 'No. Ref',
+      key: 'noRef', header: 'No. Ref', style: { paddingLeft: '28px' },
       render: v => v
-        ? <span style={{ ...MONO, fontSize: '11.5px', color: '#6b7689' }} title={v}>{v.slice(0, 8)}…</span>
+        ? <span style={{ ...MONO, fontSize: '12px', color: '#3c4658' }}>{v}</span>
         : <span style={{ color: '#c4c9d4' }}>—</span>,
     },
     {

@@ -253,13 +253,14 @@ model TugasPetugas {
 ///   4. insert log_stok (jenis RESTOCK, referensi_id = stokMasuk.id)
 ///   semua dalam 1 transaction atomic.
 model StokMasuk {
-  id          String   @id @default(cuid()) @map("id_stok_masuk")
-  barangId    String   @map("barang_id")
-  jumlahMasuk Int      @map("jumlah_masuk") // > 0 (validasi di API)
-  sumber      String // mis. "Pembelian Q1 2026" / "Hibah Dinas X"
-  tanggal     DateTime // tanggal real barang masuk (bisa beda dgn createdAt)
-  adminId     String   @map("admin_id") // admin yg catat restock
-  createdAt   DateTime @default(now()) @map("created_at")
+  id           String   @id @default(cuid()) @map("id_stok_masuk")
+  kodeRestock  String?  @unique @map("kode_restock") // format: RS-YYYY-NNN (di-generate service layer)
+  barangId     String   @map("barang_id")
+  jumlahMasuk  Int      @map("jumlah_masuk") // > 0 (validasi di API)
+  sumber       String // mis. "Pembelian Q1 2026" / "Hibah Dinas X"
+  tanggal      DateTime // tanggal real barang masuk (bisa beda dgn createdAt)
+  adminId      String   @map("admin_id") // admin yg catat restock
+  createdAt    DateTime @default(now()) @map("created_at")
 
   barang Barang @relation(fields: [barangId], references: [id], onDelete: Restrict)
   admin  User   @relation(fields: [adminId], references: [id], onDelete: Restrict)
