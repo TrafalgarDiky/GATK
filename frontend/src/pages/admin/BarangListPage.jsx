@@ -460,9 +460,11 @@ export default function BarangListPage() {
   const [dialogTambah,  setDialogTambah]  = useState(false)
   const [editId,        setEditId]        = useState(null)
   const [deleteTarget,  setDeleteTarget]  = useState(null)
-  const debounceRef = useRef(null)
+  const debounceRef   = useRef(null)
+  const searchDirty   = useRef(false)
 
   useEffect(() => {
+    if (!searchDirty.current) return
     clearTimeout(debounceRef.current)
     debounceRef.current = setTimeout(() => {
       setSearchParams(prev => {
@@ -473,13 +475,13 @@ export default function BarangListPage() {
       })
     }, 400)
     return () => clearTimeout(debounceRef.current)
-  }, [searchInput, setSearchParams])
+  }, [searchInput]) // eslint-disable-line react-hooks/exhaustive-deps
 
   function setParam(key, value) {
     setSearchParams(prev => {
       const next = new URLSearchParams(prev)
       value ? next.set(key, value) : next.delete(key)
-      next.set('page', '1')
+      if (key !== 'page') next.set('page', '1')
       return next
     })
   }
@@ -564,7 +566,7 @@ export default function BarangListPage() {
 
       <Toolbar
         searchValue={searchInput}
-        onSearchChange={e => setSearchInput(e.target.value)}
+        onSearchChange={e => { searchDirty.current = true; setSearchInput(e.target.value) }}
         searchPlaceholder="Cari kode atau nama barang…"
       >
         <FilterSelect value={kategoriParam} onChange={e => setParam('kategori', e.target.value)}>

@@ -155,7 +155,7 @@ export async function getAdminDashboard({ days = DASHBOARD_ADMIN_MOVEMENT_WINDOW
       by: ['pemintaId'],
       where: { createdAt: { gte: thirtyDaysAgo } },
       _count: { _all: true },
-      orderBy: { _count: { _all: 'desc' } },
+      orderBy: { _count: { pemintaId: 'desc' } },
       take: 3,
     }),
   ]);
@@ -200,9 +200,10 @@ export async function getAdminDashboard({ days = DASHBOARD_ADMIN_MOVEMENT_WINDOW
     }));
 
   // Build N-bucket arrays split by jenis: bucket[0] = oldest day, bucket[N-1] = today
-  const weeklyFlow        = Array(days).fill(0);
-  const weeklyFlowRestock = Array(days).fill(0);
-  const weeklyFlowOutflow = Array(days).fill(0);
+  const weeklyFlow             = Array(days).fill(0);
+  const weeklyFlowRestock      = Array(days).fill(0);
+  const weeklyFlowOutflow      = Array(days).fill(0);
+  const weeklyFlowPenyesuaian  = Array(days).fill(0);
   const nowMs = Date.now();
 
   for (const log of weeklyFlowLogs) {
@@ -213,6 +214,8 @@ export async function getAdminDashboard({ days = DASHBOARD_ADMIN_MOVEMENT_WINDOW
         weeklyFlowRestock[days - 1 - daysAgo] += log.perubahan;
       } else if (log.jenis === 'PERMINTAAN_DISETUJUI') {
         weeklyFlowOutflow[days - 1 - daysAgo] += Math.abs(log.perubahan);
+      } else if (log.jenis === 'PENYESUAIAN') {
+        weeklyFlowPenyesuaian[days - 1 - daysAgo] += Math.abs(log.perubahan);
       }
     }
   }
@@ -237,6 +240,7 @@ export async function getAdminDashboard({ days = DASHBOARD_ADMIN_MOVEMENT_WINDOW
       weeklyFlow,
       weeklyFlowRestock,
       weeklyFlowOutflow,
+      weeklyFlowPenyesuaian,
       totalUnitsOut,
     },
     delivery: {

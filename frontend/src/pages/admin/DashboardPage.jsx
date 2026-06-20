@@ -103,50 +103,63 @@ function buildDateLabels(days) {
   return labels
 }
 
-function GroupedBarChart({ restockData = [], outflowData = [], days = 7 }) {
+const CHART_H = 140
+
+const BAR_ANIM = `
+@keyframes gatkBarGrow {
+  from { transform: scaleY(0); opacity: 0; }
+  to   { transform: scaleY(1); opacity: 1; }
+}
+`
+
+function GroupedBarChart({ restockData = [], outflowData = [], penyesuaianData = [], days = 7 }) {
   const n = days
-  const r = restockData.length === n ? restockData : Array(n).fill(0)
-  const o = outflowData.length === n ? outflowData : Array(n).fill(0)
-  const maxVal  = Math.max(...r, ...o, 1)
-  const labels  = buildDateLabels(n)
-  // For dense views, only show label every N ticks so X-axis stays readable
-  const step    = n <= 7 ? 1 : n <= 14 ? 2 : 5
+  const r = restockData.length === n     ? restockData     : Array(n).fill(0)
+  const o = outflowData.length === n     ? outflowData     : Array(n).fill(0)
+  const p = penyesuaianData.length === n ? penyesuaianData : Array(n).fill(0)
+  const maxVal = Math.max(...r, ...o, ...p, 1)
+  const labels = buildDateLabels(n)
+  const step   = n <= 7 ? 1 : n <= 14 ? 2 : 5
+
+  const bar = (val, activeColor, emptyColor, tip, delay) => {
+    const h = val > 0 ? Math.max(3, Math.round((val / maxVal) * CHART_H)) : 2
+    return (
+      <div
+        title={tip}
+        style={{
+          flex: 1, borderRadius: '3px 3px 1px 1px',
+          height: `${h}px`,
+          background: val > 0 ? activeColor : emptyColor,
+          cursor: 'default',
+          transformOrigin: 'bottom',
+          animation: `gatkBarGrow 0.45s cubic-bezier(0.22, 1, 0.36, 1) ${delay}s both`,
+          transition: 'opacity .15s',
+        }}
+        onMouseEnter={e => { if (val > 0) e.currentTarget.style.opacity = '.7' }}
+        onMouseLeave={e => e.currentTarget.style.opacity = '1'}
+      />
+    )
+  }
 
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'flex-end', gap: n > 14 ? '2px' : '4px', height: '140px' }}>
+      <style>{BAR_ANIM}</style>
+      <div key={days} style={{ display: 'flex', alignItems: 'flex-end', gap: n > 14 ? '2px' : '4px', height: `${CHART_H}px` }}>
         {r.map((rv, i) => {
           const ov    = o[i] ?? 0
-          const label = labels[i]
+          const pv    = p[i] ?? 0
+          const lbl   = labels[i]
+          const base  = i * 0.03
           return (
             <div key={i} style={{ flex: 1, display: 'flex', alignItems: 'flex-end', gap: '1px' }}>
-              <div
-                title={`${label}: +${rv} unit masuk`}
-                style={{
-                  flex: 1, borderRadius: '3px 3px 1px 1px', minHeight: rv > 0 ? '3px' : '2px',
-                  height: `${Math.round((rv / maxVal) * 100)}%`,
-                  background: rv > 0 ? '#16a34a' : '#d1fae5',
-                  transition: 'opacity .15s', cursor: 'default',
-                }}
-                onMouseEnter={e => { if (rv > 0) e.currentTarget.style.opacity = '.7' }}
-                onMouseLeave={e => e.currentTarget.style.opacity = '1'}
-              />
-              <div
-                title={`${label}: -${ov} unit keluar`}
-                style={{
-                  flex: 1, borderRadius: '3px 3px 1px 1px', minHeight: ov > 0 ? '3px' : '2px',
-                  height: `${Math.round((ov / maxVal) * 100)}%`,
-                  background: ov > 0 ? '#dc2626' : '#fee2e2',
-                  transition: 'opacity .15s', cursor: 'default',
-                }}
-                onMouseEnter={e => { if (ov > 0) e.currentTarget.style.opacity = '.7' }}
-                onMouseLeave={e => e.currentTarget.style.opacity = '1'}
-              />
+              {bar(rv, '#16a34a', '#d1fae5', `${lbl}: +${rv} unit restock`,          base)}
+              {bar(ov, '#dc2626', '#fee2e2', `${lbl}: -${ov} unit keluar`,            base + 0.02)}
+              {bar(pv, '#2563eb', '#dbeafe', `${lbl}: +${pv} unit penyesuaian`,       base + 0.04)}
             </div>
           )
         })}
       </div>
-      {/* X-axis labels — skip ticks to avoid crowding */}
+      {/* X-axis labels */}
       <div style={{ display: 'flex', gap: n > 14 ? '2px' : '4px', marginTop: '6px' }}>
         {labels.map((lbl, i) => (
           <span
@@ -161,15 +174,17 @@ function GroupedBarChart({ restockData = [], outflowData = [], days = 7 }) {
         ))}
       </div>
       {/* Legend */}
-      <div style={{ display: 'flex', gap: '16px', marginTop: '8px' }}>
-        <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-          <span style={{ width: '10px', height: '10px', borderRadius: '2px', background: '#16a34a', display: 'inline-block', flexShrink: 0 }} />
-          <span style={{ fontSize: '11.5px', color: '#6b7689' }}>Masuk (Restock)</span>
-        </span>
-        <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-          <span style={{ width: '10px', height: '10px', borderRadius: '2px', background: '#dc2626', display: 'inline-block', flexShrink: 0 }} />
-          <span style={{ fontSize: '11.5px', color: '#6b7689' }}>Keluar (Permintaan)</span>
-        </span>
+      <div style={{ display: 'flex', gap: '16px', marginTop: '8px', flexWrap: 'wrap' }}>
+        {[
+          { color: '#16a34a', label: 'Restock Masuk' },
+          { color: '#dc2626', label: 'Keluar (Permintaan)' },
+          { color: '#2563eb', label: 'Penyesuaian' },
+        ].map(({ color, label }) => (
+          <span key={label} style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+            <span style={{ width: '10px', height: '10px', borderRadius: '2px', background: color, display: 'inline-block', flexShrink: 0 }} />
+            <span style={{ fontSize: '11.5px', color: '#6b7689' }}>{label}</span>
+          </span>
+        ))}
       </div>
     </div>
   )
@@ -217,7 +232,7 @@ export default function DashboardPage() {
   })
   const { data: barangData, isLoading: loadingBarang } = useBarangList({ limit: 100 })
   const { data: pendingUsersData, isLoading: loadingUsers } = useUsers({
-    status: 'BELUM_VERIFIKASI', limit: 5, page: 1,
+    statusAkun: 'BELUM_VERIFIKASI', limit: 5, page: 1,
   })
   const pendingUsers      = pendingUsersData?.items ?? []
   const pendingUsersCount = pendingUsersData?.meta?.total ?? pendingUsers.length
@@ -248,8 +263,9 @@ export default function DashboardPage() {
 
   const pendingItems = pendingData?.items ?? []
 
-  const weeklyFlowRestock = sm?.weeklyFlowRestock ?? Array(7).fill(0)
-  const weeklyFlowOutflow = sm?.weeklyFlowOutflow ?? Array(7).fill(0)
+  const weeklyFlowRestock     = sm?.weeklyFlowRestock     ?? Array(chartDays).fill(0)
+  const weeklyFlowOutflow     = sm?.weeklyFlowOutflow     ?? Array(chartDays).fill(0)
+  const weeklyFlowPenyesuaian = sm?.weeklyFlowPenyesuaian ?? Array(chartDays).fill(0)
   const totalUnitsOut = sm?.totalUnitsOut ?? 0
 
   const restockIn      = sm?.byJenis?.RESTOCK?.totalChange ?? 0
@@ -375,7 +391,7 @@ export default function DashboardPage() {
           <div style={{ padding: '20px 22px 6px' }}>
             {isLoading
               ? <div style={{ height: '80px', background: '#f7f9fb', borderRadius: '8px' }} />
-              : <GroupedBarChart restockData={weeklyFlowRestock} outflowData={weeklyFlowOutflow} days={chartDays} />
+              : <GroupedBarChart restockData={weeklyFlowRestock} outflowData={weeklyFlowOutflow} penyesuaianData={weeklyFlowPenyesuaian} days={chartDays} />
             }
           </div>
           <div style={{ padding: '0 22px 14px' }}>

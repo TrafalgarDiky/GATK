@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Download, Box, Package, AlertTriangle, ArrowUpDown } from 'lucide-react'
+import { Download, Box, Package, AlertTriangle } from 'lucide-react'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { DataTable } from '@/components/shared/DataTable'
-import { Toolbar, BtnOutline, CodePill } from '@/components/shared/GatkUI'
+import { Toolbar, BtnOutline, CodePill, FilterSelect } from '@/components/shared/GatkUI'
 import { useLaporanStok } from '@/hooks/useLaporan'
 import { exportCsv } from '@/utils/exportCsv'
 
@@ -176,23 +176,11 @@ export default function LaporanStokPage() {
         onSearchChange={e => setSearch(e.target.value)}
         searchPlaceholder="Cari kode atau nama barang…"
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <ArrowUpDown size={14} style={{ color: '#6b7689', flexShrink: 0 }} />
-          <select
-            value={sortField}
-            onChange={e => setSortField(e.target.value)}
-            style={{
-              height: '42px', padding: '0 10px', borderRadius: '10px',
-              border: '1px solid #e4e8ee', background: '#fff',
-              fontSize: '13px', color: '#0e1726', cursor: 'pointer',
-              fontFamily: 'inherit', outline: 'none',
-            }}
-          >
-            {SORT_OPTIONS.map(o => (
-              <option key={o.value} value={o.value}>{o.label}</option>
-            ))}
-          </select>
-        </div>
+        <FilterSelect value={sortField} onChange={e => setSortField(e.target.value)}>
+          {SORT_OPTIONS.map(o => (
+            <option key={o.value} value={o.value}>{o.label}</option>
+          ))}
+        </FilterSelect>
       </Toolbar>
 
       <DataTable
