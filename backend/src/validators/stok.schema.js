@@ -24,6 +24,8 @@ export const LIST_STOK_MASUK_MAX_LIMIT = 100;
 
 const JENIS_LOG_STOK_VALUES = ['RESTOCK', 'PENYESUAIAN', 'PERMINTAAN_DISETUJUI'];
 
+export const SUMBER_STOK_MASUK_VALUES = ['PEMBELIAN', 'TRANSFER ANTAR CABANG', 'LAINNYA'];
+
 // =============================================================
 // Restock Schema -- POST /api/v1/stok/masuk (body)
 // =============================================================
@@ -47,11 +49,9 @@ export const stokMasukSchema = z.object({
     .int('jumlahMasuk harus bilangan bulat')
     .min(1, 'jumlahMasuk minimal 1'),
 
-  sumber: z
-    .string({ message: 'sumber wajib diisi' })
-    .trim()
-    .min(1, 'sumber wajib diisi')
-    .max(200, 'sumber maksimal 200 karakter'),
+  sumber: z.enum(SUMBER_STOK_MASUK_VALUES, {
+    message: `sumber harus salah satu dari: ${SUMBER_STOK_MASUK_VALUES.join(', ')}`,
+  }),
 
   tanggal: z.coerce.date({ message: 'tanggal harus format tanggal valid' }),
 });

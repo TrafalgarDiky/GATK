@@ -10,6 +10,7 @@ import { useStokMasukList, useAddStokMasuk } from '@/hooks/useStok'
 import { useBarangList } from '@/hooks/useBarang'
 
 const LIMIT = 10
+const SUMBER_OPTIONS = ['PEMBELIAN', 'TRANSFER ANTAR CABANG', 'LAINNYA']
 const EMPTY_FORM = { barangId: '', jumlahMasuk: '', sumber: '', tanggal: '' }
 
 const inputStyle = {
@@ -110,9 +111,11 @@ export default function StokMasukPage() {
                 style={{ ...inputStyle, fontFamily: "'JetBrains Mono', monospace" }} onFocus={focus} onBlur={blur} />
             </Field>
             <Field label="Sumber">
-              <input type="text" required maxLength="200" placeholder="mis. Pembelian, Donasi…"
-                value={form.sumber} onChange={e => setForm(f => ({ ...f, sumber: e.target.value }))}
-                style={inputStyle} onFocus={focus} onBlur={blur} />
+              <select required value={form.sumber} onChange={e => setForm(f => ({ ...f, sumber: e.target.value }))}
+                style={selectStyle} onFocus={focus} onBlur={blur}>
+                <option value="">Pilih sumber…</option>
+                {SUMBER_OPTIONS.map(s => <option key={s} value={s}>{s}</option>)}
+              </select>
             </Field>
             <Field label="Tanggal Masuk">
               <input type="date" required value={form.tanggal}
