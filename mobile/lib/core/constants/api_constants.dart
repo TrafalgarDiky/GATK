@@ -1,11 +1,17 @@
 import 'package:flutter/foundation.dart';
 
 class ApiConstants {
+  // URL production — dipakai saat flutter build apk --release
+  static const String _prodUrl = 'https://api.gatk.my.id/api/v1';
+
+  // URL lokal — dipakai saat flutter run / flutter build apk --debug
+  // Ganti IP ini sesuai IP PC yang menjalankan backend (cek: ipconfig)
+  static const String _devUrl = 'http://192.168.1.13:3000/api/v1';
+
   static String get baseUrl {
     if (kIsWeb) return 'http://localhost:3000/api/v1';
-    // Android emulator → 10.0.2.2
-    // Real device     → IP PC kamu, misal 192.168.1.5
-    return 'http://192.168.1.13:3000/api/v1';
+    if (kReleaseMode) return _prodUrl;
+    return _devUrl;
   }
 
   // Auth
