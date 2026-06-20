@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Download, History, ClipboardList, TrendingUp, SlidersHorizontal } from 'lucide-react'
+import { Download, History, ClipboardList, TrendingUp, SlidersHorizontal, User, Truck } from 'lucide-react'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { DataTable } from '@/components/shared/DataTable'
 import { BtnOutline, CodePill } from '@/components/shared/GatkUI'
@@ -112,7 +112,7 @@ export default function LaporanMutasiPage() {
       },
     },
     {
-      key: 'namaUser', header: 'Oleh',
+      key: 'namaUser', header: 'Approver',
       render: (v, row) => (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
           <span style={{ fontWeight: 600, color: '#0e1726', fontSize: '13px' }}>{v}</span>
@@ -125,6 +125,37 @@ export default function LaporanMutasiPage() {
           )}
         </div>
       ),
+    },
+    {
+      key: 'namaPeminta', header: 'Peminta',
+      render: (v, row) => v
+        ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+              <User size={12} style={{ color: '#6b7689', flexShrink: 0 }} />
+              <span style={{ fontWeight: 600, color: '#0e1726', fontSize: '13px' }}>{v}</span>
+            </div>
+            {row.divisiPeminta && (
+              <span style={{
+                fontSize: '10.5px', fontWeight: 700, color: '#2563eb',
+                background: '#e7eefe', borderRadius: '5px', padding: '1px 6px',
+                width: 'fit-content', letterSpacing: '.03em',
+              }}>{row.divisiPeminta}</span>
+            )}
+          </div>
+        )
+        : <span style={{ color: '#c4c9d4' }}>—</span>,
+    },
+    {
+      key: 'namaPetugas', header: 'Petugas',
+      render: v => v
+        ? (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+            <Truck size={12} style={{ color: '#6b7689', flexShrink: 0 }} />
+            <span style={{ fontWeight: 600, color: '#0e1726', fontSize: '13px' }}>{v}</span>
+          </div>
+        )
+        : <span style={{ color: '#c4c9d4' }}>—</span>,
     },
     {
       key: 'saldoAkhir', header: 'Saldo Akhir', className: 'text-right',
@@ -142,25 +173,30 @@ export default function LaporanMutasiPage() {
         title="Laporan Mutasi Stok"
         subtitle="Buku besar mutasi stok per transaksi: saldo awal, masuk, keluar, dan saldo akhir"
         action={
-          <BtnOutline onClick={() => exportCsv(
-            `laporan-mutasi-${applied.from}-${applied.to}.csv`,
-            [
-              { label: 'Tanggal',     key: row => fmtDate(row.tanggal) },
-              { label: 'Kode Barang', key: 'kodeBarang' },
-              { label: 'Nama Barang', key: 'namaBarang' },
-              { label: 'Satuan',      key: 'satuan' },
-              { label: 'Saldo Awal',  key: row => row.saldoAwal ?? '' },
-              { label: 'Masuk (+)',   key: row => row.masuk > 0 ? row.masuk : '' },
-              { label: 'Keluar (-)',  key: row => row.keluar > 0 ? row.keluar : '' },
-              { label: 'No. Ref',     key: row => row.noRef ?? '' },
-              { label: 'Keterangan',  key: row => row.keterangan ?? (JENIS_DESC[row.jenis] ?? row.jenis) },
-              { label: 'Nama User',   key: 'namaUser' },
-              { label: 'Divisi',      key: 'divisi' },
-              { label: 'Saldo Akhir', key: row => row.saldoAkhir ?? '' },
-            ],
-            items,
-          )}>
-            <Download size={14} /> Ekspor
+          <BtnOutline
+            disabled={items.length === 0 || isLoading}
+            onClick={() => exportCsv(
+              `laporan-mutasi-${applied.from}-${applied.to}.csv`,
+              [
+                { label: 'Tanggal',      key: row => fmtDate(row.tanggal) },
+                { label: 'Kode Barang',  key: 'kodeBarang' },
+                { label: 'Nama Barang',  key: 'namaBarang' },
+                { label: 'Satuan',       key: 'satuan' },
+                { label: 'Saldo Awal',   key: row => row.saldoAwal ?? '' },
+                { label: 'Masuk (+)',    key: row => row.masuk > 0 ? row.masuk : '' },
+                { label: 'Keluar (-)',   key: row => row.keluar > 0 ? row.keluar : '' },
+                { label: 'No. Ref',      key: row => row.noRef ?? '' },
+                { label: 'Keterangan',   key: row => row.keterangan ?? (JENIS_DESC[row.jenis] ?? row.jenis) },
+                { label: 'Approver',     key: 'namaUser' },
+                { label: 'Peminta',      key: row => row.namaPeminta   ?? '' },
+                { label: 'Divisi Staff', key: row => row.divisiPeminta ?? '' },
+                { label: 'Petugas',      key: row => row.namaPetugas   ?? '' },
+                { label: 'Saldo Akhir',  key: row => row.saldoAkhir ?? '' },
+              ],
+              items,
+            )}
+          >
+            <Download size={14} /> Ekspor CSV
           </BtnOutline>
         }
       />

@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Download, Layers, TrendingDown } from 'lucide-react'
 import { PageHeader } from '@/components/shared/PageHeader'
-import { CodePill } from '@/components/shared/GatkUI'
+import { DataTable } from '@/components/shared/DataTable'
+import { BtnOutline, CodePill } from '@/components/shared/GatkUI'
 import { useLaporanPengeluaran } from '@/hooks/useLaporan'
 import { exportCsv } from '@/utils/exportCsv'
 
@@ -14,9 +15,8 @@ function fmtPeriod(from, to) {
   const d1 = new Date(from)
   const d2 = new Date(to)
   const days = Math.round((d2 - d1) / 86400000) + 1
-  const opts = { day: 'numeric', month: 'long', year: 'numeric' }
   const s1 = d1.toLocaleDateString('id-ID', { day: 'numeric', month: 'long' })
-  const s2 = d2.toLocaleDateString('id-ID', opts)
+  const s2 = d2.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
   return `${s1} – ${s2} · ${days} hari`
 }
 
@@ -24,31 +24,9 @@ const inputStyle = {
   height: '40px', padding: '0 12px', borderRadius: '9px',
   border: '1px solid #e4e8ee', background: '#fff', color: '#0e1726',
   fontSize: '13.5px', outline: 'none', fontFamily: 'inherit',
-  transition: 'border-color .14s, box-shadow .14s',
+  transition: 'border-color .14s, box-shadow .14s', width: '180px',
 }
 
-function EksporBtn({ onClick, disabled }) {
-  return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      style={{
-        display: 'inline-flex', alignItems: 'center', gap: '7px',
-        height: '38px', padding: '0 16px', borderRadius: '10px',
-        border: '1px solid #e4e8ee', background: '#fff',
-        fontSize: '13.5px', fontWeight: 600, color: '#0e1726',
-        cursor: disabled ? 'not-allowed' : 'pointer',
-        opacity: disabled ? 0.5 : 1,
-        fontFamily: 'inherit', transition: 'background .14s',
-      }}
-      onMouseEnter={e => { if (!disabled) e.currentTarget.style.background = '#f7f9fb' }}
-      onMouseLeave={e => e.currentTarget.style.background = '#fff'}
-    >
-      <Download size={14} />
-      Ekspor CSV
-    </button>
-  )
-}
 
 function KpiCard({ label, value, Icon, tintBg, tintColor, foot }) {
   return (
@@ -104,12 +82,33 @@ export default function LaporanPengeluaranPage() {
   function focus(e) { e.target.style.borderColor = '#2563eb'; e.target.style.boxShadow = '0 0 0 3.5px rgba(37,99,235,.14)' }
   function blur(e)  { e.target.style.borderColor = '#e4e8ee'; e.target.style.boxShadow = 'none' }
 
+  const MONO = { fontFamily: "'JetBrains Mono', monospace", fontWeight: 600 }
+
+  const columns = [
+    {
+      key: '_no', header: '#', className: 'text-center',
+      render: (_, __, i) => <span style={{ color: '#98a2b3', ...MONO, fontSize: '12.5px' }}>{i + 1}</span>,
+    },
+    { key: 'kodeBarang', header: 'Kode', render: v => <CodePill>{v}</CodePill> },
+    { key: 'namaBarang', header: 'Nama Barang', render: v => <span style={{ fontWeight: 600, color: '#0e1726' }}>{v}</span> },
+    { key: 'kategori',   header: 'Kategori',    render: v => <span style={{ color: '#6b7689' }}>{v ?? '—'}</span> },
+    { key: 'satuan',     header: 'Satuan',      render: v => <span style={{ color: '#6b7689' }}>{v}</span> },
+    {
+      key: 'totalKeluar', header: 'Total Keluar', className: 'text-right',
+      render: v => <span style={{ ...MONO, color: '#c0341b', fontSize: '13.5px' }}>{v}</span>,
+    },
+  ]
+
   return (
     <>
       <PageHeader
         title="Laporan Pengeluaran"
         subtitle="Rekap pengeluaran ATK berdasarkan permintaan yang disetujui"
-        action={<EksporBtn onClick={handleEkspor} disabled={items.length === 0 || isLoading} />}
+        action={
+          <BtnOutline onClick={handleEkspor} disabled={items.length === 0 || isLoading}>
+            <Download size={14} /> Ekspor CSV
+          </BtnOutline>
+        }
       />
 
       {/* Date range filter */}
@@ -167,77 +166,15 @@ export default function LaporanPengeluaranPage() {
         />
       </div>
 
-      {/* Table */}
-      <div style={{ background: '#fff', border: '1px solid #e4e8ee', borderRadius: '13px', overflow: 'hidden' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13.5px' }}>
-          <thead>
-            <tr style={{ background: '#f7f9fb', borderBottom: '1px solid #e4e8ee' }}>
-              {[
-                { label: '#',            w: '52px',  align: 'center' },
-                { label: 'KODE',         w: '130px', align: 'left'   },
-                { label: 'NAMA BARANG',  w: null,    align: 'left'   },
-                { label: 'KATEGORI',     w: '130px', align: 'left'   },
-                { label: 'SATUAN',       w: '100px', align: 'left'   },
-                { label: 'TOTAL KELUAR', w: '120px', align: 'right'  },
-              ].map(({ label, w, align }) => (
-                <th key={label} style={{
-                  padding: '11px 16px', textAlign: align,
-                  fontSize: '11px', fontWeight: 700, letterSpacing: '.07em',
-                  textTransform: 'uppercase', color: '#6b7689',
-                  whiteSpace: 'nowrap', width: w ?? undefined,
-                }}>
-                  {label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {isLoading ? (
-              Array.from({ length: 3 }).map((_, i) => (
-                <tr key={i}>
-                  {Array.from({ length: 6 }).map((_, j) => (
-                    <td key={j} style={{ padding: '14px 16px' }}>
-                      <div style={{ height: '13px', background: '#f7f9fb', borderRadius: '6px', width: j === 2 ? '140px' : '60px' }} />
-                    </td>
-                  ))}
-                </tr>
-              ))
-            ) : items.length === 0 ? (
-              <tr>
-                <td colSpan={6} style={{ padding: '40px 16px', textAlign: 'center', color: '#98a2b3', fontSize: '13px' }}>
-                  Tidak ada pengeluaran dalam periode ini
-                </td>
-              </tr>
-            ) : items.map((row, i, arr) => (
-              <tr
-                key={row.barangId}
-                style={{ borderBottom: i < arr.length - 1 ? '1px solid #eef1f5' : 'none', transition: 'background .12s' }}
-                onMouseEnter={e => e.currentTarget.style.background = '#f7f9fb'}
-                onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-              >
-                <td style={{ padding: '13px 16px', textAlign: 'center', color: '#98a2b3', fontFamily: "'JetBrains Mono', monospace", fontSize: '12.5px' }}>
-                  {i + 1}
-                </td>
-                <td style={{ padding: '13px 16px' }}>
-                  <CodePill>{row.kodeBarang}</CodePill>
-                </td>
-                <td style={{ padding: '13px 16px', fontWeight: 600, color: '#0e1726' }}>
-                  {row.namaBarang}
-                </td>
-                <td style={{ padding: '13px 16px', color: '#6b7689' }}>
-                  {row.kategori ?? '—'}
-                </td>
-                <td style={{ padding: '13px 16px', color: '#6b7689' }}>
-                  {row.satuan}
-                </td>
-                <td style={{ padding: '13px 16px', textAlign: 'right', fontFamily: "'JetBrains Mono', monospace", fontWeight: 600, color: '#c0341b', fontSize: '13.5px' }}>
-                  {row.totalKeluar}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        columns={columns}
+        data={items}
+        loading={isLoading}
+        emptyTitle="Tidak ada pengeluaran"
+        emptyDescription="Belum ada permintaan yang disetujui dalam periode ini"
+        page={1}
+        totalPages={1}
+      />
     </>
   )
 }

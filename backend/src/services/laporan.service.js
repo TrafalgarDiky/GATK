@@ -109,6 +109,7 @@ function mapMutasiPerBarang(groups) {
  *     kodeBarang: string,
  *     namaBarang: string,
  *     satuan: string,
+ *     kategori: string | null,
  *     totalKeluar: number,
  *   }>,
  * }>}
@@ -120,57 +121,38 @@ export async function getLaporanPengeluaran(period) {
     by: ['barangId'],
     where: {
       jenis: 'PERMINTAAN_DISETUJUI',
-      createdAt: {
-        gte: from,
-        lte: to,
-      },
+      createdAt: { gte: from, lte: to },
     },
     _sum: { perubahan: true },
   });
 
   if (groups.length === 0) {
     return {
-      period: {
-        from: from.toISOString(),
-        to: to.toISOString(),
-      },
-      summary: {
-        totalBarang: 0,
-        totalUnitKeluar: 0,
-      },
+      period: { from: from.toISOString(), to: to.toISOString() },
+      summary: { totalBarang: 0, totalUnitKeluar: 0 },
       items: [],
     };
   }
 
   const ranked = groups
-    .map((row) => ({
-      barangId: row.barangId,
-      totalKeluar: Math.abs(row._sum.perubahan ?? 0),
-    }))
+    .map((row) => ({ barangId: row.barangId, totalKeluar: Math.abs(row._sum.perubahan ?? 0) }))
     .sort((a, b) => b.totalKeluar - a.totalKeluar);
 
   const barangRows = await prisma.barang.findMany({
     where: { id: { in: ranked.map((row) => row.barangId) } },
-    select: {
-      id: true,
-      kodeBarang: true,
-      namaBarang: true,
-      satuan: true,
-      kategori: true,
-    },
+    select: { id: true, kodeBarang: true, namaBarang: true, satuan: true, kategori: true },
   });
 
   const barangById = new Map(barangRows.map((row) => [row.id, row]));
 
   const items = ranked.map((row) => {
     const barang = barangById.get(row.barangId);
-
     return {
-      barangId: row.barangId,
-      kodeBarang: barang?.kodeBarang ?? '',
-      namaBarang: barang?.namaBarang ?? '',
-      satuan: barang?.satuan ?? '',
-      kategori: barang?.kategori ?? null,
+      barangId:    row.barangId,
+      kodeBarang:  barang?.kodeBarang  ?? '',
+      namaBarang:  barang?.namaBarang  ?? '',
+      satuan:      barang?.satuan      ?? '',
+      kategori:    barang?.kategori    ?? null,
       totalKeluar: row.totalKeluar,
     };
   });
@@ -178,14 +160,8 @@ export async function getLaporanPengeluaran(period) {
   const totalUnitKeluar = items.reduce((sum, row) => sum + row.totalKeluar, 0);
 
   return {
-    period: {
-      from: from.toISOString(),
-      to: to.toISOString(),
-    },
-    summary: {
-      totalBarang: items.length,
-      totalUnitKeluar,
-    },
+    period: { from: from.toISOString(), to: to.toISOString() },
+    summary: { totalBarang: items.length, totalUnitKeluar },
     items,
   };
 }
@@ -318,7 +294,12 @@ export async function getLaporanStokMutasi(period) {
     permintaanIds.length
       ? prisma.permintaan.findMany({
           where: { id: { in: permintaanIds } },
-          select: { id: true, kodePermintaan: true },
+          select: {
+            id: true,
+            kodePermintaan: true,
+            peminta: { select: { nama: true, divisi: true } },
+            tugas:   { select: { petugas: { select: { nama: true } } } },
+          },
         })
       : [],
     stokMasukIds.length
@@ -329,13 +310,26 @@ export async function getLaporanStokMutasi(period) {
       : [],
   ]);
 
-  const permintaanMap = new Map(permintaanRows.map((r) => [r.id, r.kodePermintaan]));
+  const permintaanMap = new Map(permintaanRows.map((r) => [r.id, {
+    kodePermintaan: r.kodePermintaan,
+    namaPeminta:    r.peminta?.nama   ?? null,
+    divisiPeminta:  r.peminta?.divisi ?? null,
+    namaPetugas:    r.tugas?.petugas?.nama ?? null,
+  }]));
   const stokMasukMap  = new Map(stokMasukRows.map((r)  => [r.id, r.kodeRestock ?? r.sumber]));
 
   const items = logEntries.map((log) => {
     let noRef = null;
+    let namaPeminta   = null;
+    let divisiPeminta = null;
+    let namaPetugas   = null;
+
     if (log.jenis === 'PERMINTAAN_DISETUJUI' && log.referensiId) {
-      noRef = permintaanMap.get(log.referensiId) ?? null;
+      const per = permintaanMap.get(log.referensiId);
+      noRef         = per?.kodePermintaan ?? null;
+      namaPeminta   = per?.namaPeminta    ?? null;
+      divisiPeminta = per?.divisiPeminta  ?? null;
+      namaPetugas   = per?.namaPetugas    ?? null;
     } else if (log.jenis === 'RESTOCK' && log.referensiId) {
       noRef = stokMasukMap.get(log.referensiId) ?? null;
     } else if (log.jenis === 'PENYESUAIAN' && log.referensiId?.startsWith('ADJ-')) {
@@ -343,20 +337,23 @@ export async function getLaporanStokMutasi(period) {
     }
 
     return {
-      id:         log.id,
-      tanggal:    log.createdAt.toISOString(),
-      kodeBarang: log.barang?.kodeBarang ?? '',
-      namaBarang: log.barang?.namaBarang ?? '',
-      satuan:     log.barang?.satuan     ?? '',
-      jenis:      log.jenis,
-      saldoAwal:  log.stokSesudah != null ? log.stokSesudah - log.perubahan : null,
-      masuk:      log.perubahan > 0 ? log.perubahan           : 0,
-      keluar:     log.perubahan < 0 ? Math.abs(log.perubahan) : 0,
+      id:           log.id,
+      tanggal:      log.createdAt.toISOString(),
+      kodeBarang:   log.barang?.kodeBarang ?? '',
+      namaBarang:   log.barang?.namaBarang ?? '',
+      satuan:       log.barang?.satuan     ?? '',
+      jenis:        log.jenis,
+      saldoAwal:    log.stokSesudah != null ? log.stokSesudah - log.perubahan : null,
+      masuk:        log.perubahan > 0 ? log.perubahan           : 0,
+      keluar:       log.perubahan < 0 ? Math.abs(log.perubahan) : 0,
       noRef,
-      keterangan: log.keterangan ?? null,
-      namaUser:   log.admin?.nama   ?? '',
-      divisi:     log.admin?.divisi ?? '',
-      saldoAkhir: log.stokSesudah,
+      keterangan:   log.keterangan ?? null,
+      namaUser:     log.admin?.nama   ?? '',
+      divisi:       log.admin?.divisi ?? '',
+      namaPeminta,
+      divisiPeminta,
+      namaPetugas,
+      saldoAkhir:   log.stokSesudah,
     };
   });
 
