@@ -9,6 +9,7 @@ const envSchema = z.object({
   // Server
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   PORT: z.coerce.number().int().positive().default(3000),
+  HOST: z.string().default('0.0.0.0'),
 
   // Database
   DATABASE_URL: z.string().min(1, 'DATABASE_URL wajib diisi'),

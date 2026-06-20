@@ -10,8 +10,8 @@ async function main() {
 
   const app = createApp();
 
-  const server = app.listen(env.PORT, () => {
-    console.log(`✓ GATK Backend running on http://localhost:${env.PORT}`);
+  const server = app.listen(env.PORT, env.HOST, () => {
+    console.log(`✓ GATK Backend running on http://${env.HOST}:${env.PORT}`);
     console.log(`✓ Environment  : ${env.NODE_ENV}`);
     console.log(`✓ Health check : GET http://localhost:${env.PORT}/api/v1/health`);
   });
