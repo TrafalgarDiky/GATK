@@ -25,23 +25,21 @@ class AuthProvider extends ChangeNotifier {
   AuthProvider(this._repo, this._fcm);
 
   Future<void> initialize() async {
-    // Cek token dulu — kalau tidak ada, langsung login tanpa API call
-    final token = await SecureStorage.getAccessToken();
-    if (token == null) {
-      _status = AuthStatus.unauthenticated;
-      notifyListeners();
-      return;
-    }
-
-    // Token ada → verifikasi ke server
     try {
+      final token = await SecureStorage.getAccessToken();
+      if (token == null) {
+        _status = AuthStatus.unauthenticated;
+        notifyListeners();
+        return;
+      }
+
       final me = await _repo.getMe();
       _user = me;
       _status = AuthStatus.authenticated;
-      // Re-register FCM token (mungkin token berubah sejak login terakhir)
       _fcm.registerToken();
     } catch (_) {
-      await SecureStorage.clearTokens();
+      // SecureStorage error, network error, atau token invalid → treat as logout
+      await SecureStorage.clearTokens().catchError((_) {});
       _status = AuthStatus.unauthenticated;
     }
     notifyListeners();

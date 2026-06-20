@@ -81,7 +81,11 @@ class _AppWithRouterState extends State<_AppWithRouter> {
   }
 
   Future<void> _init() async {
-    await widget.authProvider.initialize();
+    try {
+      await widget.authProvider.initialize();
+    } catch (_) {
+      // Pastikan spinner tidak muter selamanya walau ada crash tak terduga
+    }
     if (mounted) setState(() => _initialized = true);
   }
 
