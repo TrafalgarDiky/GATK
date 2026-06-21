@@ -18,7 +18,7 @@ import { getImageUrl } from '@/utils/imageUrl'
 
 const LIMIT = 10
 const KATEGORI_OPTIONS = ['Alat Tulis', 'Kertas', 'Perkakas', 'Lainnya']
-const SATUAN_OPTIONS   = ['pcs', 'rim', 'box', 'pack', 'lusin', 'buah']
+const SATUAN_OPTIONS   = ['pcs', 'rim', 'box', 'pack', 'lusin', 'buah', 'botol']
 
 // ── Shared form styles ────────────────────────────────────────
 const inputStyle = {
@@ -92,7 +92,7 @@ function ImagePicker({ preview, currentUrl, onFile, uploading }) {
           <div style={{ textAlign: 'center', color: '#98a2b3' }}>
             <ImageIcon size={28} style={{ marginBottom: '8px' }} />
             <p style={{ margin: 0, fontSize: '12.5px', fontWeight: 500 }}>Klik untuk upload gambar</p>
-            <p style={{ margin: '3px 0 0', fontSize: '11.5px' }}>JPG, JPEG, PNG — maks 5 MB</p>
+            <p style={{ margin: '3px 0 0', fontSize: '11.5px' }}>JPG, PNG — maks 5 MB</p>
           </div>
         )}
         {uploading && (
@@ -102,7 +102,7 @@ function ImagePicker({ preview, currentUrl, onFile, uploading }) {
         )}
       </div>
       <input
-        ref={ref} type="file" accept="image/jpeg,image/jpg,image/png"
+        ref={ref} type="file" accept="image/jpeg,image/jpg,image/png,image/webp"
         style={{ display: 'none' }}
         onChange={e => {
           const file = e.target.files?.[0]
@@ -187,16 +187,6 @@ function TambahBarangDialog({ open, onOpenChange, allItems }) {
   const [form, setForm] = useState(EMPTY)
   const [imageFile, setImageFile] = useState(null)
   const [imagePreview, setImagePreview] = useState(null)
-  const namaRef = useRef(null)
-
-  useEffect(() => {
-    if (open) {
-      setForm({ ...EMPTY, kodeBarang: nextKode })
-      setImageFile(null)
-      setImagePreview(null)
-      setTimeout(() => namaRef.current?.focus(), 60)
-    }
-  }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
 
   function handleFileSelected(file) {
     setImageFile(file)
@@ -256,7 +246,7 @@ function TambahBarangDialog({ open, onOpenChange, allItems }) {
             </Field>
           </div>
           <Field label="Nama Barang">
-            <input ref={namaRef} value={form.namaBarang} onChange={set('namaBarang')}
+            <input autoFocus value={form.namaBarang} onChange={set('namaBarang')}
               placeholder="mis. Map Plastik Folio" required style={inputStyle} onFocus={fi} onBlur={bl} />
           </Field>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
@@ -296,32 +286,25 @@ function EditBarangDialog({ id, open, onOpenChange }) {
   const { mutateAsync: doUpdate, isPending: updating } = useUpdateBarang()
   const { mutateAsync: doUpload, isPending: uploading } = useUploadBarangImage()
 
-  const [form, setForm] = useState(null)
+  const [overrides, setOverrides] = useState({})
   const [imageFile, setImageFile] = useState(null)
   const [imagePreview, setImagePreview] = useState(null)
 
-  useEffect(() => {
-    if (barang) {
-      setForm({
-        namaBarang:  barang.namaBarang,
-        kategori:    barang.kategori ?? KATEGORI_OPTIONS[0],
-        deskripsi:   barang.deskripsi ?? '',
-        satuan:      barang.satuan,
-        stokMinimum: String(barang.stokMinimum),
-      })
-    }
-  }, [barang])
-
-  useEffect(() => {
-    if (!open) { setForm(null); setImageFile(null); setImagePreview(null) }
-  }, [open])
+  const form = barang ? {
+    namaBarang:  barang.namaBarang,
+    kategori:    barang.kategori ?? KATEGORI_OPTIONS[0],
+    deskripsi:   barang.deskripsi ?? '',
+    satuan:      barang.satuan,
+    stokMinimum: String(barang.stokMinimum),
+    ...overrides,
+  } : null
 
   function handleFileSelected(file) {
     setImageFile(file)
     setImagePreview(URL.createObjectURL(file))
   }
 
-  const set = key => e => setForm(f => ({ ...f, [key]: e.target.value }))
+  const set = key => e => setOverrides(f => ({ ...f, [key]: e.target.value }))
   const isPending = updating || uploading
   async function handleSubmit(e) {
     e.preventDefault()
@@ -587,12 +570,14 @@ export default function BarangListPage() {
       />
 
       <TambahBarangDialog
+        key={String(dialogTambah)}
         open={dialogTambah}
         onOpenChange={setDialogTambah}
         allItems={allItems}
       />
 
       <EditBarangDialog
+        key={editId ?? 'edit-none'}
         id={editId}
         open={!!editId}
         onOpenChange={open => !open && setEditId(null)}
