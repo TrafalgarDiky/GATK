@@ -30,7 +30,7 @@ function CardImg({ kode, kategori, gambarUrl }) {
           src={src}
           alt={kode}
           onError={() => setImgError(true)}
-          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+          style={{ width: '100%', height: '100%', objectFit: 'contain', padding: '10px' }}
         />
       ) : (
         <div style={{
