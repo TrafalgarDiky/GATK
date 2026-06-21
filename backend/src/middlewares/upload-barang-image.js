@@ -13,7 +13,7 @@ import multer from 'multer';
 import { env } from '../config/env.js';
 import { AppError } from '../utils/app-error.js';
 
-const ALLOWED_MIMES = ['image/jpeg', 'image/jpg', 'image/png'];
+const ALLOWED_MIMES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
 
 const multerInstance = multer({
   storage: multer.diskStorage({
@@ -42,7 +42,7 @@ const multerInstance = multer({
     cb(
       new AppError(
         'VALIDATION_ERROR',
-        'Format file tidak valid. Hanya JPG, JPEG, dan PNG yang diizinkan.',
+        'Format file tidak valid. Hanya JPG, PNG, dan WebP yang diizinkan.',
         422,
       ),
     );
@@ -62,10 +62,11 @@ export function getBarangItemsUploadDir() {
  * Map MIME type ke ekstensi file final.
  *
  * @param {string} mimetype
- * @returns {'jpg' | 'png'}
+ * @returns {'jpg' | 'png' | 'webp'}
  */
 export function mimeToExtension(mimetype) {
   if (mimetype === 'image/png') return 'png';
+  if (mimetype === 'image/webp') return 'webp';
   return 'jpg';
 }
 
