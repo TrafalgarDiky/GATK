@@ -42,6 +42,7 @@ export function createApp() {
       }
     },
     credentials: true,
+    maxAge: 86400,
   }));
 
   // Parse request body JSON dan form, max 5mb
