@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Clock, CheckCircle2, Truck, PackageCheck, Package, ChevronRight, X } from 'lucide-react'
+import { Clock, CheckCircle2, Truck, PackageCheck, Package, ChevronRight, X, XCircle } from 'lucide-react'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { LoadingSkeleton } from '@/components/shared/LoadingSkeleton'
 import { StatusBadge } from '@/components/shared/StatusBadge'
@@ -289,7 +289,7 @@ export default function DashboardPage() {
       )}
 
       {/* KPI grid */}
-      <div className="gatk-kpi-grid">
+      <div className="gatk-kpi-grid-5">
         <KpiCard
           Icon={Clock} label="Menunggu"
           value={summary?.MENUNGGU_ADMIN} loading={isLoading}
@@ -313,6 +313,12 @@ export default function DashboardPage() {
           value={summary?.SELESAI} loading={isLoading}
           subtitle="Permintaan tuntas"
           tintBg="#f0e8de" tintColor="#6b4226"
+        />
+        <KpiCard
+          Icon={XCircle} label="Ditolak"
+          value={summary?.DITOLAK_ADMIN} loading={isLoading}
+          subtitle="Ditolak oleh admin"
+          tintBg="#fce4df" tintColor="#c0341b"
         />
       </div>
 
@@ -370,39 +376,52 @@ export default function DashboardPage() {
           </div>
         ) : (
           <div>
-            {recent.map((row, i) => (
-              <button
-                key={row.id}
-                type="button"
-                onClick={() => setSelectedId(row.id)}
-                style={{
-                  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                  width: '100%', padding: '14px 22px',
-                  borderBottom: i < recent.length - 1 ? '1px solid #ede6dc' : 'none',
-                  background: 'transparent', border: 0, cursor: 'pointer',
-                  transition: 'background .12s', textAlign: 'left', fontFamily: 'inherit',
-                }}
-                onMouseEnter={e => e.currentTarget.style.background = '#f5efe7'}
-                onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-              >
-                <div>
-                  <p style={{
-                    margin: 0, fontWeight: 600, fontSize: '13.5px', color: '#2a1a0a',
-                    fontFamily: "'JetBrains Mono', monospace",
-                  }}>
-                    {row.kodePermintaan}
-                  </p>
-                  <p style={{ margin: '3px 0 0', fontSize: '12px', color: '#6b5040' }}>
-                    {new Date(row.createdAt).toLocaleDateString('id-ID')}
-                    {' · '}
-                    {row.jumlahItem} item
-                    {' · '}
-                    {row.totalUnit} unit
-                  </p>
-                </div>
-                <StatusBadge type="admin" value={row.statusAdmin} />
-              </button>
-            ))}
+            {recent.map((row, i) => {
+              const isDitolak = row.statusAdmin === 'DITOLAK_ADMIN'
+              return (
+                <button
+                  key={row.id}
+                  type="button"
+                  onClick={() => setSelectedId(row.id)}
+                  style={{
+                    display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                    width: '100%', padding: '14px 22px',
+                    borderBottom: i < recent.length - 1 ? '1px solid #ede6dc' : 'none',
+                    background: isDitolak ? '#fff8f7' : 'transparent',
+                    border: 0, cursor: 'pointer',
+                    transition: 'background .12s', textAlign: 'left', fontFamily: 'inherit',
+                  }}
+                  onMouseEnter={e => e.currentTarget.style.background = isDitolak ? '#fce4df' : '#f5efe7'}
+                  onMouseLeave={e => e.currentTarget.style.background = isDitolak ? '#fff8f7' : 'transparent'}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: 0 }}>
+                    {isDitolak && (
+                      <XCircle size={15} style={{ color: '#c0341b', flexShrink: 0 }} />
+                    )}
+                    <div style={{ minWidth: 0 }}>
+                      <p style={{
+                        margin: 0, fontWeight: 600, fontSize: '13.5px',
+                        color: isDitolak ? '#c0341b' : '#2a1a0a',
+                        fontFamily: "'JetBrains Mono', monospace",
+                      }}>
+                        {row.kodePermintaan}
+                      </p>
+                      <p style={{ margin: '3px 0 0', fontSize: '12px', color: '#6b5040' }}>
+                        {new Date(row.createdAt).toLocaleDateString('id-ID')}
+                        {' · '}
+                        {row.jumlahItem} item
+                        {' · '}
+                        {row.totalUnit} unit
+                      </p>
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                    <StatusBadge type="admin" value={row.statusAdmin} />
+                    <ChevronRight size={14} style={{ color: '#9e8070' }} />
+                  </div>
+                </button>
+              )
+            })}
           </div>
         )}
       </div>
