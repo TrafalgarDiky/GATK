@@ -108,7 +108,10 @@ function PermintaanDetailModal({ id, onClose, onCancelSuccess }) {
                   <p style={{ margin: '0 0 6px', fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.08em', color: '#9e8070' }}>
                     Status
                   </p>
-                  <StatusBadge type="admin" value={data?.statusAdmin} />
+                  {data?.tugas && ['DIAMBIL', 'SEDANG_DIANTAR'].includes(data.tugas.statusTugas)
+                    ? <StatusBadge type="tugas" value={data.tugas.statusTugas} />
+                    : <StatusBadge type="admin" value={data?.statusAdmin} />
+                  }
                 </div>
               </div>
 
@@ -449,7 +452,10 @@ export default function PermintaanListPage() {
 
               {/* STATUS */}
               <div>
-                <StatusBadge type="admin" value={row.statusAdmin} />
+                {row.tugasStatus && ['DIAMBIL', 'SEDANG_DIANTAR'].includes(row.tugasStatus)
+                  ? <StatusBadge type="tugas" value={row.tugasStatus} />
+                  : <StatusBadge type="admin" value={row.statusAdmin} />
+                }
               </div>
 
               {/* AKSI */}

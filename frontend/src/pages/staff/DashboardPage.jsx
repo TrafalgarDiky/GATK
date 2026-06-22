@@ -138,7 +138,10 @@ function PermintaanDetailModal({ id, onClose }) {
                   <p style={{ margin: '0 0 6px', fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.08em', color: '#9e8070' }}>
                     Status
                   </p>
-                  <StatusBadge type="admin" value={data?.statusAdmin} />
+                  {data?.tugas && ['DIAMBIL', 'SEDANG_DIANTAR'].includes(data.tugas.statusTugas)
+                    ? <StatusBadge type="tugas" value={data.tugas.statusTugas} />
+                    : <StatusBadge type="admin" value={data?.statusAdmin} />
+                  }
                 </div>
               </div>
 
@@ -470,7 +473,10 @@ export default function DashboardPage() {
                     </div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-                    <StatusBadge type="admin" value={row.statusAdmin} />
+                    {row.tugasStatus && ['DIAMBIL', 'SEDANG_DIANTAR'].includes(row.tugasStatus)
+                      ? <StatusBadge type="tugas" value={row.tugasStatus} />
+                      : <StatusBadge type="admin" value={row.statusAdmin} />
+                    }
                     <ChevronRight size={14} style={{ color: '#9e8070' }} />
                   </div>
                 </button>

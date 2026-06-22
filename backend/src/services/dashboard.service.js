@@ -321,6 +321,7 @@ export async function getStaffDashboard(pemintaId) {
         createdAt: true,
         _count: { select: { items: true } },
         items: { select: { jumlahDiminta: true } },
+        tugas: { select: { statusTugas: true } },
       },
     }),
     // Count permintaan yang sedang aktif diantar petugas (tugas SEDANG_DIANTAR)
@@ -344,6 +345,7 @@ export async function getStaffDashboard(pemintaId) {
       createdAt: row.createdAt.toISOString(),
       jumlahItem: row._count.items,
       totalUnit: row.items.reduce((sum, item) => sum + item.jumlahDiminta, 0),
+      tugasStatus: row.tugas?.statusTugas ?? null,
     })),
   };
 }

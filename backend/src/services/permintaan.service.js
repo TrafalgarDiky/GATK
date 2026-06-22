@@ -493,14 +493,19 @@ export async function listPermintaan(query, scope) {
           select: { id: true, nama: true, divisi: true },
         },
         _count: { select: { items: true } },
+        tugas: {
+          select: { statusTugas: true },
+        },
       },
     }),
   ]);
 
   return {
     items: rows.map((row) => {
-      const { peminta, _count, ...permintaan } = row;
-      return toSafePermintaanListItem(permintaan, peminta, _count?.items ?? null);
+      const { peminta, _count, tugas, ...permintaan } = row;
+      const safe = toSafePermintaanListItem(permintaan, peminta, _count?.items ?? null);
+      if (tugas) safe.tugasStatus = tugas.statusTugas;
+      return safe;
     }),
     meta: buildListMeta({ page, limit, total }),
   };
