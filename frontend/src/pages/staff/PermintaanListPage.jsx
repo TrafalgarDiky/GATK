@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import { Search, ChevronDown, X } from 'lucide-react'
+import { Search, ChevronDown, X, Truck, UserCheck, Clock } from 'lucide-react'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { LoadingSkeleton } from '@/components/shared/LoadingSkeleton'
@@ -176,6 +176,62 @@ function PermintaanDetailModal({ id, onClose, onCancelSuccess }) {
                   </p>
                 </div>
               )}
+
+              {/* Info Pengiriman — muncul setelah DISETUJUI_ADMIN (tugas ada) */}
+              {data?.tugas && (() => {
+                const tugas = data.tugas
+                const hasPetugas = tugas.petugasId !== null
+                const isSedangDiantar = tugas.statusTugas === 'SEDANG_DIANTAR'
+                const isDiambil = tugas.statusTugas === 'DIAMBIL'
+                const IconComp = isSedangDiantar ? Truck : isDiambil ? UserCheck : Clock
+                const iconColor = isSedangDiantar ? '#d97706' : isDiambil ? '#0369a1' : '#9e8070'
+                return (
+                  <div style={{
+                    marginTop: '14px', borderRadius: '10px', padding: '13px 16px',
+                    background: hasPetugas ? '#f0f8ff' : '#f5efe7',
+                    border: hasPetugas ? '1px solid #bae0fd' : '1px solid #e8ddd0',
+                  }}>
+                    {/* Header */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '7px', marginBottom: '10px' }}>
+                      <IconComp size={14} style={{ color: iconColor, flexShrink: 0 }} />
+                      <span style={{
+                        fontSize: '11px', fontWeight: 700, textTransform: 'uppercase',
+                        letterSpacing: '.08em', color: '#6b5040',
+                      }}>
+                        Info Pengiriman
+                      </span>
+                      <StatusBadge type="tugas" value={tugas.statusTugas} />
+                    </div>
+                    {/* Content */}
+                    {hasPetugas ? (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px' }}>
+                        <div>
+                          <p style={{ margin: '0 0 2px', fontSize: '11px', color: '#9e8070', fontWeight: 500 }}>
+                            {isSedangDiantar ? 'Sedang Diantar Oleh' : 'Diambil Oleh'}
+                          </p>
+                          <p style={{ margin: 0, fontSize: '14px', fontWeight: 700, color: '#2a1a0a' }}>
+                            {tugas.petugasNama ?? '—'}
+                          </p>
+                        </div>
+                        {tugas.lokasiTujuan && (
+                          <div>
+                            <p style={{ margin: '0 0 2px', fontSize: '11px', color: '#9e8070', fontWeight: 500 }}>
+                              Tujuan
+                            </p>
+                            <p style={{ margin: 0, fontSize: '14px', fontWeight: 600, color: '#2a1a0a' }}>
+                              {tugas.lokasiTujuan}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <p style={{ margin: 0, fontSize: '13.5px', color: '#9e8070' }}>
+                        Menunggu petugas mengambil tugas pengiriman.
+                      </p>
+                    )}
+                  </div>
+                )
+              })()}
             </>
           )}
         </div>

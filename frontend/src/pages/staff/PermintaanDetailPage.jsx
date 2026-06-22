@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
+import { Truck, UserCheck, Clock } from 'lucide-react'
 import { usePermintaanById, useCancelPermintaan } from '@/hooks/usePermintaan'
 import { STATUS_ADMIN } from '@/utils/statusConfig'
 import { PageHeader } from '@/components/shared/PageHeader'
@@ -47,6 +48,9 @@ export default function PermintaanDetailPage() {
 
   const canCancel = permintaan.statusAdmin === 'MENUNGGU_ADMIN'
   const isRejected = permintaan.statusAdmin === 'DITOLAK_ADMIN'
+
+  const tugas = permintaan.tugas ?? null
+  const hasPetugas = tugas && tugas.petugasId !== null
 
   // Konfigurasi tampilan box catatan berdasarkan status
   const catatanBoxConfig = isRejected
@@ -131,6 +135,57 @@ export default function PermintaanDetailPage() {
           }}>
             {permintaan.catatanAdmin}
           </p>
+        </div>
+      )}
+
+      {/* Info Pengiriman — tampil hanya setelah DISETUJUI_ADMIN (tugas ada) */}
+      {tugas && (
+        <div style={{
+          borderRadius: '10px',
+          border: hasPetugas ? '1px solid #bae0fd' : '1px solid #e4e8ee',
+          background: hasPetugas ? '#f0f8ff' : '#f7f9fb',
+          padding: '16px 18px',
+        }}>
+          {/* Header row */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
+            {tugas.statusTugas === 'SEDANG_DIANTAR' ? (
+              <Truck size={16} style={{ color: '#2563eb', flexShrink: 0 }} />
+            ) : tugas.statusTugas === 'DIAMBIL' ? (
+              <UserCheck size={16} style={{ color: '#0369a1', flexShrink: 0 }} />
+            ) : (
+              <Clock size={16} style={{ color: '#6b7689', flexShrink: 0 }} />
+            )}
+            <span style={{ fontSize: '11.5px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.08em', color: '#3c4658' }}>
+              Info Pengiriman
+            </span>
+            <StatusBadge type="tugas" value={tugas.statusTugas} />
+          </div>
+
+          {/* Content */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '20px' }}>
+            {hasPetugas ? (
+              <>
+                <div>
+                  <p style={{ margin: '0 0 3px', fontSize: '11.5px', color: '#6b7689', fontWeight: 500 }}>
+                    {tugas.statusTugas === 'SEDANG_DIANTAR' ? 'Sedang Diantar Oleh' : 'Diambil Oleh'}
+                  </p>
+                  <p style={{ margin: 0, fontSize: '14px', fontWeight: 700, color: '#0e1726' }}>
+                    {tugas.petugasNama ?? '—'}
+                  </p>
+                </div>
+                {tugas.lokasiTujuan && (
+                  <div>
+                    <p style={{ margin: '0 0 3px', fontSize: '11.5px', color: '#6b7689', fontWeight: 500 }}>Tujuan Pengiriman</p>
+                    <p style={{ margin: 0, fontSize: '14px', fontWeight: 600, color: '#0e1726' }}>{tugas.lokasiTujuan}</p>
+                  </div>
+                )}
+              </>
+            ) : (
+              <p style={{ margin: 0, fontSize: '13.5px', color: '#6b7689' }}>
+                Menunggu petugas mengambil tugas pengiriman.
+              </p>
+            )}
+          </div>
         </div>
       )}
 

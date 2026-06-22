@@ -279,6 +279,7 @@ export function toSafeTugasSummary(tugas) {
     id: tugas.id,
     permintaanId: tugas.permintaanId,
     petugasId: tugas.petugasId,
+    petugasNama: tugas.petugas?.nama ?? null,
     lokasiTujuan: tugas.lokasiTujuan,
     statusTugas: tugas.statusTugas,
     dibuatOtomatis: tugas.dibuatOtomatis,
@@ -537,6 +538,11 @@ export async function getPermintaanById(id, scope) {
           },
         },
       },
+      tugas: {
+        include: {
+          petugas: { select: { id: true, nama: true } },
+        },
+      },
     },
   });
 
@@ -547,9 +553,10 @@ export async function getPermintaanById(id, scope) {
     throw new AppError('PERMINTAAN_NOT_FOUND', 'Permintaan tidak ditemukan', 404);
   }
 
-  const { peminta, items, ...header } = permintaan;
+  const { peminta, items, tugas, ...header } = permintaan;
   const safe = toSafePermintaan(header, { items: mapItemsToSafe(items) });
   safe.peminta = toSafePemintaSummary(peminta);
+  if (tugas) safe.tugas = toSafeTugasSummary(tugas);
 
   return safe;
 }
