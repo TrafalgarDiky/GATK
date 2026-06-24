@@ -112,14 +112,27 @@ const BAR_ANIM = `
 }
 `
 
+function niceMax(raw) {
+  if (raw <= 0) return 10
+  const exp  = Math.pow(10, Math.floor(Math.log10(raw)))
+  const frac = raw / exp
+  const nice = frac <= 1 ? 1 : frac <= 2 ? 2 : frac <= 5 ? 5 : 10
+  return nice * exp
+}
+
 function GroupedBarChart({ restockData = [], outflowData = [], penyesuaianData = [], days = 7 }) {
   const n = days
   const r = restockData.length === n     ? restockData     : Array(n).fill(0)
   const o = outflowData.length === n     ? outflowData     : Array(n).fill(0)
   const p = penyesuaianData.length === n ? penyesuaianData : Array(n).fill(0)
-  const maxVal = Math.max(...r, ...o, ...p, 1)
+  const rawMax = Math.max(...r, ...o, ...p, 1)
+  const maxVal = niceMax(rawMax)
   const labels = buildDateLabels(n)
   const step   = n <= 7 ? 1 : n <= 14 ? 2 : 5
+
+  // Y-axis: 4 ticks (0, 25%, 50%, 75%, 100%)
+  const Y_TICKS = 4
+  const yTicks  = Array.from({ length: Y_TICKS + 1 }, (_, i) => Math.round((maxVal / Y_TICKS) * i))
 
   const bar = (val, activeColor, emptyColor, tip, delay) => {
     const h = val > 0 ? Math.max(3, Math.round((val / maxVal) * CHART_H)) : 2
@@ -144,37 +157,78 @@ function GroupedBarChart({ restockData = [], outflowData = [], penyesuaianData =
   return (
     <div>
       <style>{BAR_ANIM}</style>
-      <div key={days} style={{ display: 'flex', alignItems: 'flex-end', gap: n > 14 ? '2px' : '4px', height: `${CHART_H}px` }}>
-        {r.map((rv, i) => {
-          const ov    = o[i] ?? 0
-          const pv    = p[i] ?? 0
-          const lbl   = labels[i]
-          const base  = i * 0.03
-          return (
-            <div key={i} style={{ flex: 1, display: 'flex', alignItems: 'flex-end', gap: '1px' }}>
-              {bar(rv, '#16a34a', '#d1fae5', `${lbl}: +${rv} unit restock`,          base)}
-              {bar(ov, '#dc2626', '#fee2e2', `${lbl}: -${ov} unit keluar`,            base + 0.02)}
-              {bar(pv, '#2563eb', '#dbeafe', `${lbl}: +${pv} unit penyesuaian`,       base + 0.04)}
-            </div>
-          )
-        })}
+
+      {/* Chart area: Y-axis + bars */}
+      <div style={{ display: 'flex', gap: '6px' }}>
+
+        {/* Y-axis labels */}
+        <div style={{
+          display: 'flex', flexDirection: 'column-reverse', justifyContent: 'space-between',
+          height: `${CHART_H}px`, flexShrink: 0, paddingBottom: '1px',
+        }}>
+          {yTicks.map(tick => (
+            <span key={tick} style={{
+              fontSize: '9px', color: '#b0b8c8', lineHeight: 1,
+              textAlign: 'right', minWidth: '24px', fontFamily: "'JetBrains Mono', monospace",
+            }}>
+              {tick}
+            </span>
+          ))}
+        </div>
+
+        {/* Bars + grid lines */}
+        <div style={{ flex: 1, position: 'relative' }}>
+          {/* Horizontal grid lines */}
+          {yTicks.map((tick, i) => (
+            <div key={tick} style={{
+              position: 'absolute', left: 0, right: 0,
+              bottom: `${(tick / maxVal) * CHART_H}px`,
+              borderTop: i === 0
+                ? '1px solid #c8d0dc'
+                : '1px dashed #e4e8ee',
+              pointerEvents: 'none',
+            }} />
+          ))}
+
+          {/* Bars */}
+          <div key={days} style={{ display: 'flex', alignItems: 'flex-end', gap: n > 14 ? '2px' : '4px', height: `${CHART_H}px`, position: 'relative', zIndex: 1 }}>
+            {r.map((rv, i) => {
+              const ov   = o[i] ?? 0
+              const pv   = p[i] ?? 0
+              const lbl  = labels[i]
+              const base = i * 0.03
+              return (
+                <div key={i} style={{ flex: 1, display: 'flex', alignItems: 'flex-end', gap: '1px' }}>
+                  {bar(rv, '#16a34a', '#d1fae5', `${lbl}: +${rv} unit restock`,    base)}
+                  {bar(ov, '#dc2626', '#fee2e2', `${lbl}: -${ov} unit keluar`,      base + 0.02)}
+                  {bar(pv, '#2563eb', '#dbeafe', `${lbl}: +${pv} unit penyesuaian`, base + 0.04)}
+                </div>
+              )
+            })}
+          </div>
+        </div>
       </div>
-      {/* X-axis labels */}
-      <div style={{ display: 'flex', gap: n > 14 ? '2px' : '4px', marginTop: '6px' }}>
-        {labels.map((lbl, i) => (
-          <span
-            key={i}
-            style={{
-              flex: 1, textAlign: 'center', fontSize: '9.5px', color: '#98a2b3',
-              visibility: i % step === 0 || i === n - 1 ? 'visible' : 'hidden',
-            }}
-          >
-            {lbl}
-          </span>
-        ))}
+
+      {/* X-axis labels — offset to align with bars (past the Y-axis column) */}
+      <div style={{ display: 'flex', gap: '6px', marginTop: '5px' }}>
+        <div style={{ minWidth: '30px', flexShrink: 0 }} />
+        <div style={{ flex: 1, display: 'flex', gap: n > 14 ? '2px' : '4px' }}>
+          {labels.map((lbl, i) => (
+            <span
+              key={i}
+              style={{
+                flex: 1, textAlign: 'center', fontSize: '9.5px', color: '#98a2b3',
+                visibility: i % step === 0 || i === n - 1 ? 'visible' : 'hidden',
+              }}
+            >
+              {lbl}
+            </span>
+          ))}
+        </div>
       </div>
+
       {/* Legend */}
-      <div style={{ display: 'flex', gap: '16px', marginTop: '8px', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: '16px', marginTop: '10px', flexWrap: 'wrap' }}>
         {[
           { color: '#16a34a', label: 'Restock Masuk' },
           { color: '#dc2626', label: 'Keluar (Permintaan)' },
