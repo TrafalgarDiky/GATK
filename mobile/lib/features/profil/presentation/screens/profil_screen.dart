@@ -216,16 +216,6 @@ class _ProfilScreenState extends State<ProfilScreen> {
               child: _MenuCard(
                 items: [
                   _MenuItem(
-                    icon: Icons.person_outline_rounded,
-                    iconTint: AppTheme.accentSoft,
-                    iconColor: AppTheme.primary,
-                    title: 'Informasi Akun',
-                    subtitle: user.divisi?.isNotEmpty == true
-                        ? user.divisi!
-                        : user.role,
-                    onTap: null,
-                  ),
-                  _MenuItem(
                     icon: Icons.lock_outline_rounded,
                     iconTint: AppTheme.surface2,
                     iconColor: AppTheme.textInk2,
@@ -233,14 +223,6 @@ class _ProfilScreenState extends State<ProfilScreen> {
                     subtitle: 'Keamanan akun',
                     onTap: () => setState(
                         () => _showChangePassword = !_showChangePassword),
-                  ),
-                  _MenuItem(
-                    icon: Icons.notifications_outlined,
-                    iconTint: AppTheme.statusMenungguBg,
-                    iconColor: AppTheme.statusMenungguText,
-                    title: 'Notifikasi',
-                    subtitle: 'Tugas baru & pengingat',
-                    onTap: null,
                   ),
                 ],
               ),

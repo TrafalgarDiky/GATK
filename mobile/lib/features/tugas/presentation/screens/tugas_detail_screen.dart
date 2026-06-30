@@ -243,10 +243,8 @@ class _TugasDetailScreenState extends State<TugasDetailScreen> {
             ),
             _InfoRow(
               icon: _iconBox(Icons.business_outlined),
-              label: 'Divisi & Lokasi',
-              value: tugas.lokasiTujuan != null
-                  ? '${permintaan.peminta.divisi} · ${tugas.lokasiTujuan}'
-                  : permintaan.peminta.divisi,
+              label: 'Divisi',
+              value: permintaan.peminta.divisi,
               isLast: permintaan.jumlahItem == null,
             ),
             if (permintaan.jumlahItem != null)
