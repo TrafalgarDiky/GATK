@@ -1,42 +1,103 @@
 import { useState } from 'react'
-import { Eye, EyeOff } from 'lucide-react'
+import { Eye, EyeOff, ShieldCheck } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { useAuth } from '@/hooks/useAuth'
 
-const ROLE_LABEL = { ADMIN: 'Admin', STAFF: 'Staff', PETUGAS: 'Petugas' }
-const ROLE_CLASS = {
-  ADMIN:   'bg-blue-100 text-blue-700 border-blue-200',
-  STAFF:   'bg-green-100 text-green-700 border-green-200',
-  PETUGAS: 'bg-orange-100 text-orange-700 border-orange-200',
+const ROLE_LABEL  = { ADMIN: 'Admin', STAFF: 'Staff', PETUGAS: 'Petugas' }
+const ROLE_STYLE  = {
+  ADMIN:   { background: '#dceefb', color: '#1d6fb8', border: '1px solid #b3ddf5' },
+  STAFF:   { background: '#dcf3e3', color: '#15803d', border: '1px solid #b7e3c4' },
+  PETUGAS: { background: '#fcefcf', color: '#b45309', border: '1px solid #f3dca0' },
 }
-const STATUS_LABEL = { AKTIF: 'Aktif', BELUM_VERIFIKASI: 'Belum Verifikasi', DITOLAK: 'Ditolak' }
-const STATUS_CLASS = {
-  AKTIF:            'bg-green-100 text-green-700 border-green-200',
-  BELUM_VERIFIKASI: 'bg-amber-100 text-amber-700 border-amber-200',
-  DITOLAK:          'bg-red-100 text-red-700 border-red-200',
+const STATUS_STYLE = {
+  AKTIF:            { background: '#dcf3e3', color: '#15803d', border: '1px solid #b7e3c4' },
+  BELUM_VERIFIKASI: { background: '#fcefcf', color: '#b45309', border: '1px solid #f3dca0' },
+  DITOLAK:          { background: '#fce4df', color: '#c0341b', border: '1px solid #f4c2b8' },
+}
+const STATUS_LABEL = { AKTIF: 'Aktif', BELUM_VERIFIKASI: 'Menunggu Verifikasi', DITOLAK: 'Ditolak' }
+
+// ── Shared sub-components ─────────────────────────────────
+
+function Card({ children }) {
+  return (
+    <div style={{ background: '#fff', border: '1px solid #e4e8ee', borderRadius: '13px', boxShadow: '0 1px 2px rgba(14,23,38,.05), 0 1px 3px rgba(14,23,38,.04)' }}>
+      {children}
+    </div>
+  )
 }
 
-function PasswordInput({ id, label, value, onChange, placeholder }) {
+function CardHead({ title, sub }) {
+  return (
+    <div style={{ padding: '18px 22px', borderBottom: '1px solid #eef1f5' }}>
+      <h3 style={{ margin: 0, fontSize: '15.5px', fontWeight: 700, letterSpacing: '-.01em', color: '#0e1726' }}>{title}</h3>
+      {sub && <p style={{ margin: '3px 0 0', fontSize: '12.5px', color: '#6b7689' }}>{sub}</p>}
+    </div>
+  )
+}
+
+function DlRow({ label, children, last }) {
+  return (
+    <div style={{
+      display: 'grid', gridTemplateColumns: '150px 1fr', gap: '16px',
+      padding: '14px 0',
+      borderBottom: last ? 'none' : '1px solid #eef1f5',
+      alignItems: 'center',
+    }}>
+      <dt style={{ color: '#6b7689', fontSize: '13px' }}>{label}</dt>
+      <dd style={{ margin: 0, fontWeight: 600, fontSize: '14px', color: '#0e1726' }}>{children}</dd>
+    </div>
+  )
+}
+
+function Pill({ text, style }) {
+  return (
+    <span style={{
+      display: 'inline-flex', alignItems: 'center', gap: '6px',
+      height: '23px', padding: '0 9px', borderRadius: '999px',
+      fontSize: '11.5px', fontWeight: 600, lineHeight: 1,
+      ...style,
+    }}>
+      <span style={{ width: '6px', height: '6px', borderRadius: '999px', background: 'currentColor', opacity: 0.9 }} />
+      {text}
+    </span>
+  )
+}
+
+function PwField({ id, label, value, onChange, placeholder }) {
   const [show, setShow] = useState(false)
   return (
-    <div>
-      <label htmlFor={id} className="block text-xs font-medium text-muted-foreground mb-1.5">
-        {label}
-      </label>
-      <div className="relative">
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
+      <label htmlFor={id} style={{ fontSize: '12.5px', fontWeight: 600, color: '#3c4658' }}>{label}</label>
+      <div style={{ position: 'relative' }}>
         <input
           id={id}
           type={show ? 'text' : 'password'}
           value={value}
           onChange={onChange}
           placeholder={placeholder}
-          className="w-full h-9 rounded-md border border-input bg-background px-3 pr-9 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          style={{
+            height: '42px', padding: '0 42px 0 13px', borderRadius: '10px',
+            border: '1px solid #e4e8ee', background: '#fff', color: '#0e1726',
+            fontSize: '13.5px', width: '100%',
+            outline: 'none', boxSizing: 'border-box',
+            fontFamily: 'inherit',
+            transition: 'border-color .14s, box-shadow .14s',
+          }}
+          onFocus={e => { e.target.style.borderColor = '#2563eb'; e.target.style.boxShadow = '0 0 0 3.5px rgba(37,99,235,.14)' }}
+          onBlur={e => { e.target.style.borderColor = '#e4e8ee'; e.target.style.boxShadow = 'none' }}
         />
         <button
           type="button"
           onClick={() => setShow(v => !v)}
-          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+          style={{
+            position: 'absolute', right: '8px', top: '50%', transform: 'translateY(-50%)',
+            width: '30px', height: '30px', borderRadius: '7px',
+            border: 0, background: 'transparent', color: '#98a2b3',
+            display: 'grid', placeItems: 'center', cursor: 'pointer',
+          }}
+          onMouseEnter={e => { e.currentTarget.style.background = '#f7f9fb'; e.currentTarget.style.color = '#3c4658' }}
+          onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#98a2b3' }}
         >
           {show ? <EyeOff size={14} /> : <Eye size={14} />}
         </button>
@@ -45,132 +106,122 @@ function PasswordInput({ id, label, value, onChange, placeholder }) {
   )
 }
 
-function InfoRow({ label, value }) {
-  return (
-    <div className="flex flex-col sm:flex-row sm:items-center py-3 border-b border-border last:border-0 gap-1">
-      <span className="text-xs font-medium text-muted-foreground sm:w-36 shrink-0">{label}</span>
-      <span className="text-sm text-foreground">{value ?? '-'}</span>
-    </div>
-  )
-}
+// ── Page ─────────────────────────────────────────────────────
 
 export default function ProfilPage() {
   const { user, changePasswordAndLogout } = useAuth()
 
-  const [current, setCurrent]   = useState('')
-  const [next, setNext]         = useState('')
-  const [confirm, setConfirm]   = useState('')
-  const [loading, setLoading]   = useState(false)
+  const [current, setCurrent] = useState('')
+  const [next,    setNext]    = useState('')
+  const [confirm, setConfirm] = useState('')
+  const [loading, setLoading] = useState(false)
 
   const initials = user?.nama
-    ? user.nama.split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase()
+    ? user.nama.trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase()
     : '?'
 
   async function handleSubmit(e) {
     e.preventDefault()
-    if (!current.trim()) { toast.error('Password saat ini wajib diisi'); return }
-    if (next.length < 8)  { toast.error('Password baru minimal 8 karakter'); return }
-    if (!/[a-zA-Z]/.test(next)) { toast.error('Password baru harus mengandung huruf'); return }
-    if (!/[0-9]/.test(next))    { toast.error('Password baru harus mengandung angka'); return }
-    if (next !== confirm) { toast.error('Konfirmasi password tidak cocok'); return }
+    if (!current.trim())           { toast.error('Password saat ini wajib diisi'); return }
+    if (next.length < 8)           { toast.error('Password baru minimal 8 karakter'); return }
+    if (!/[a-zA-Z]/.test(next))    { toast.error('Password baru harus mengandung huruf'); return }
+    if (!/[0-9]/.test(next))       { toast.error('Password baru harus mengandung angka'); return }
+    if (next !== confirm)          { toast.error('Konfirmasi password tidak cocok'); return }
 
     setLoading(true)
     try {
       await changePasswordAndLogout(current, next)
       toast.success('Password berhasil diubah. Silakan login kembali.')
     } catch (err) {
-      const msg = err.response?.data?.error?.message ?? 'Gagal mengubah password.'
-      toast.error(msg)
+      toast.error(err.response?.data?.error?.message ?? 'Gagal mengubah password.')
       setLoading(false)
     }
   }
 
   return (
     <>
-      <PageHeader title="Profil Saya" subtitle="Informasi akun dan ganti password" />
+      <PageHeader title="Profil Saya" subtitle="Informasi akun dan keamanan" />
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', alignItems: 'start' }}>
 
-        {/* Info Akun */}
-        <div className="rounded-lg border border-border bg-card">
-          <div className="px-5 py-4 border-b border-border">
-            <h2 className="text-sm font-semibold text-foreground">Info Akun</h2>
-            <p className="text-xs text-muted-foreground mt-0.5">Data akun Anda (hanya bisa diubah oleh Admin)</p>
-          </div>
-
-          <div className="px-5 py-4">
-            {/* Avatar */}
-            <div className="flex items-center gap-4 mb-5">
-              <div className="h-14 w-14 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                <span className="text-lg font-bold text-primary">{initials}</span>
-              </div>
+        {/* ── Info Akun ── */}
+        <Card>
+          <CardHead title="Info Akun" sub="Data akun Anda (hanya dapat diubah oleh Admin)" />
+          <div style={{ padding: '20px 22px' }}>
+            {/* Avatar row */}
+            <div style={{
+              display: 'flex', alignItems: 'center', gap: '15px',
+              paddingBottom: '18px', borderBottom: '1px solid #eef1f5', marginBottom: '6px',
+            }}>
+              <span style={{
+                width: '60px', height: '60px', borderRadius: '15px',
+                background: 'linear-gradient(150deg, #1f2a40, #34405c)',
+                display: 'grid', placeItems: 'center',
+                color: '#fff', fontWeight: 700, fontSize: '20px', letterSpacing: '.03em',
+                flexShrink: 0,
+              }}>
+                {initials}
+              </span>
               <div>
-                <p className="font-semibold text-foreground text-base leading-tight">{user?.nama}</p>
-                <p className="text-xs text-muted-foreground mt-0.5">{user?.email}</p>
+                <div style={{ fontSize: '17px', fontWeight: 700, color: '#0e1726' }}>{user?.nama}</div>
+                <div style={{ fontSize: '13px', color: '#6b7689', fontFamily: "'JetBrains Mono', monospace", marginTop: '2px' }}>
+                  {user?.email}
+                </div>
               </div>
             </div>
 
-            <InfoRow label="Nama Lengkap" value={user?.nama} />
-            <InfoRow label="Email" value={user?.email} />
-            <InfoRow label="Divisi" value={user?.divisi} />
-            <div className="flex flex-col sm:flex-row sm:items-center py-3 border-b border-border gap-1">
-              <span className="text-xs font-medium text-muted-foreground sm:w-36 shrink-0">Role</span>
-              <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border w-fit ${ROLE_CLASS[user?.role] ?? ''}`}>
-                {ROLE_LABEL[user?.role] ?? user?.role}
-              </span>
-            </div>
-            <div className="flex flex-col sm:flex-row sm:items-center py-3 gap-1">
-              <span className="text-xs font-medium text-muted-foreground sm:w-36 shrink-0">Status Akun</span>
-              <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border w-fit ${STATUS_CLASS[user?.status] ?? ''}`}>
-                {STATUS_LABEL[user?.status] ?? user?.status}
-              </span>
-            </div>
+            <dl style={{ display: 'flex', flexDirection: 'column' }}>
+              <DlRow label="Nama Lengkap">{user?.nama}</DlRow>
+              <DlRow label="Email">
+                <span style={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 500 }}>{user?.email}</span>
+              </DlRow>
+              <DlRow label="Divisi">{user?.divisi}</DlRow>
+              <DlRow label="Role">
+                <Pill text={ROLE_LABEL[user?.role] ?? user?.role} style={ROLE_STYLE[user?.role] ?? ROLE_STYLE.STAFF} />
+              </DlRow>
+              <DlRow label="Status Akun" last>
+                <Pill text={STATUS_LABEL[user?.statusAkun] ?? 'Aktif'} style={STATUS_STYLE[user?.statusAkun] ?? STATUS_STYLE.AKTIF} />
+              </DlRow>
+            </dl>
           </div>
-        </div>
+        </Card>
 
-        {/* Ganti Password */}
-        <div className="rounded-lg border border-border bg-card">
-          <div className="px-5 py-4 border-b border-border">
-            <h2 className="text-sm font-semibold text-foreground">Ganti Password</h2>
-            <p className="text-xs text-muted-foreground mt-0.5">Setelah berhasil, Anda akan otomatis keluar dan perlu login kembali</p>
-          </div>
+        {/* ── Ganti Password ── */}
+        <Card>
+          <CardHead title="Ganti Password" sub="Setelah berhasil, Anda akan keluar dan perlu login kembali" />
+          <form onSubmit={handleSubmit} style={{ padding: '20px 22px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <PwField id="current" label="Password Saat Ini"      value={current} onChange={e => setCurrent(e.target.value)} placeholder="Masukkan password saat ini" />
+            <PwField id="new"     label="Password Baru"          value={next}    onChange={e => setNext(e.target.value)}    placeholder="Min. 8 karakter, huruf + angka" />
+            <PwField id="confirm" label="Konfirmasi Password Baru" value={confirm} onChange={e => setConfirm(e.target.value)} placeholder="Ulangi password baru" />
 
-          <form onSubmit={handleSubmit} className="px-5 py-4 space-y-4">
-            <PasswordInput
-              id="current"
-              label="Password Saat Ini"
-              value={current}
-              onChange={e => setCurrent(e.target.value)}
-              placeholder="Masukkan password saat ini"
-            />
-            <PasswordInput
-              id="new"
-              label="Password Baru"
-              value={next}
-              onChange={e => setNext(e.target.value)}
-              placeholder="Min. 8 karakter, huruf + angka"
-            />
-            <PasswordInput
-              id="confirm"
-              label="Konfirmasi Password Baru"
-              value={confirm}
-              onChange={e => setConfirm(e.target.value)}
-              placeholder="Ulangi password baru"
-            />
-
-            <p className="text-xs text-muted-foreground">
-              Minimal 8 karakter, mengandung huruf dan angka.
-            </p>
+            {/* Security hint */}
+            <div style={{
+              background: '#f7f9fb', border: '1px solid #e4e8ee', borderRadius: '10px',
+              padding: '12px 14px', display: 'flex', gap: '10px', alignItems: 'flex-start',
+            }}>
+              <ShieldCheck size={20} style={{ color: '#2563eb', flexShrink: 0, marginTop: '1px' }} />
+              <p style={{ margin: 0, fontSize: '12.5px', color: '#6b7689' }}>
+                Gunakan minimal 8 karakter, kombinasi huruf dan angka. Hindari menggunakan password yang sama dengan akun lain.
+              </p>
+            </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full inline-flex items-center justify-center px-4 py-2 text-sm rounded-md bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors font-medium"
+              style={{
+                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
+                height: '44px', borderRadius: '10px', border: 0,
+                background: loading ? '#6b7689' : '#0e1726',
+                color: '#fff', fontSize: '13.5px', fontWeight: 600,
+                cursor: loading ? 'not-allowed' : 'pointer',
+                transition: 'background .15s',
+                fontFamily: 'inherit',
+              }}
             >
               {loading ? 'Menyimpan...' : 'Ubah Password'}
             </button>
           </form>
-        </div>
+        </Card>
 
       </div>
     </>
