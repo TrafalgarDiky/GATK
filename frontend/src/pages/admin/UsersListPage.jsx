@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { useSearchParams, useNavigate } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { UserPlus } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { DataTable } from '@/components/shared/DataTable'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { UserDetailDialog } from '@/components/shared/UserDetailDialog'
+import { TambahUserDialog } from '@/components/shared/TambahUserDialog'
 import { useUsers, useVerifyUser, useRejectUser, useDeactivateUser } from '@/hooks/useUsers'
 import { STATUS_AKUN } from '@/utils/statusConfig'
 import { Toolbar, FilterSelect, BtnPrimary } from '@/components/shared/GatkUI'
@@ -17,7 +18,6 @@ const LIMIT = 10
 
 export default function UsersListPage() {
   const [sp, setSp] = useSearchParams()
-  const navigate    = useNavigate()
 
   const page       = parseInt(sp.get('page') || '1', 10)
   const role       = sp.get('role')       || ''
@@ -26,6 +26,7 @@ export default function UsersListPage() {
 
   const [searchInput,    setSearchInput]    = useState(search)
   const [selectedUserId, setSelectedUserId] = useState(null)
+  const [dialogTambah,   setDialogTambah]   = useState(false)
   const debounceRef = useRef(null)
 
   const verifyUser     = useVerifyUser()
@@ -186,7 +187,7 @@ export default function UsersListPage() {
         title="Manajemen User"
         subtitle="Kelola dan setujui akun pengguna yang mendaftar"
         action={
-          <BtnPrimary onClick={() => navigate('/admin/users/tambah')}>
+          <BtnPrimary onClick={() => setDialogTambah(true)}>
             <UserPlus size={16} /> Tambah User
           </BtnPrimary>
         }
@@ -216,6 +217,13 @@ export default function UsersListPage() {
         page={page}
         totalPages={meta.totalPages ?? 1}
         onPageChange={p => setParam('page', String(p))}
+      />
+
+      <TambahUserDialog
+        key={String(dialogTambah)}
+        open={dialogTambah}
+        onOpenChange={setDialogTambah}
+        onViewDetail={id => { setDialogTambah(false); setSelectedUserId(id) }}
       />
 
       <UserDetailDialog

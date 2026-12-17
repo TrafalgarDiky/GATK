@@ -13,7 +13,6 @@ import LaporanStokPage        from '@/pages/admin/LaporanStokPage'
 import LaporanMutasiPage      from '@/pages/admin/LaporanMutasiPage'
 import UsersListPage          from '@/pages/admin/UsersListPage'
 import UserDetailPage         from '@/pages/admin/UserDetailPage'
-import UserCreatePage         from '@/pages/admin/UserCreatePage'
 import ProfilPage             from '@/pages/admin/ProfilPage'
 
 export function AdminRoutes() {
@@ -31,7 +30,6 @@ export function AdminRoutes() {
         <Route path="laporan/stok"        element={<LaporanStokPage />} />
         <Route path="laporan/mutasi"      element={<LaporanMutasiPage />} />
         <Route path="users"               element={<UsersListPage />} />
-        <Route path="users/tambah"        element={<UserCreatePage />} />
         <Route path="users/:id"           element={<UserDetailPage />} />
         <Route path="profil"              element={<ProfilPage />} />
         <Route path="*"                   element={<Navigate to="/admin" replace />} />
