@@ -170,21 +170,38 @@ function DialogBtn({ onClick, type = 'button', variant = 'outline', disabled, ch
 }
 
 // ── Tambah Barang Dialog ──────────────────────────────────────
-function TambahBarangDialog({ open, onOpenChange, allItems }) {
+// Format kode barang mengikuti data asli: ATK + 5 digit, tanpa strip (mis. ATK05214).
+const KODE_PREFIX = 'ATK'
+const KODE_DIGITS = 5
+const KODE_REGEX  = new RegExp(`^${KODE_PREFIX}(\\d+)$`)
+
+function TambahBarangDialog({ open, onOpenChange }) {
   const qc = useQueryClient()
   const { mutateAsync: doCreate, isPending: creating } = useCreateBarang()
   const { mutateAsync: doUpload, isPending: uploading } = useUploadBarangImage()
 
+  // Ambil kode ATK langsung dari API (tidak terpengaruh pencarian/filter di halaman).
+  // List backend terurut kodeBarang ASC (max 200/halaman), jadi kode terbesar ada
+  // di halaman terakhir. Bila hanya 1 halaman, kedua query memakai key yang sama.
+  const { data: firstPage, isLoading: loadingKode } = useBarangList({ search: KODE_PREFIX, limit: 200, page: 1 })
+  const lastPageNo = firstPage?.meta?.totalPages ?? 1
+  const { data: lastPage } = useBarangList({ search: KODE_PREFIX, limit: 200, page: lastPageNo })
+
   const nextKode = (() => {
-    const nums = allItems
-      .map(it => parseInt((it.kodeBarang?.match(/\d+$/) ?? ['0'])[0], 10))
-      .filter(n => !isNaN(n))
+    if (loadingKode) return ''
+    const items = [...(firstPage?.data ?? []), ...(lastPage?.data ?? [])]
+    const nums = items
+      .map(it => it.kodeBarang?.match(KODE_REGEX)?.[1])
+      .filter(Boolean)
+      .map(n => parseInt(n, 10))
     const next = (nums.length > 0 ? Math.max(...nums) : 0) + 1
-    return `ATK-${String(next).padStart(3, '0')}`
+    return `${KODE_PREFIX}${String(next).padStart(KODE_DIGITS, '0')}`
   })()
 
-  const EMPTY = { kodeBarang: nextKode, namaBarang: '', kategori: KATEGORI_OPTIONS[0], deskripsi: '', satuan: SATUAN_OPTIONS[0], stok: '0', stokMinimum: '5' }
+  // kodeBarang null = belum diketik admin -> pakai saran otomatis (nextKode).
+  const EMPTY = { kodeBarang: null, namaBarang: '', kategori: KATEGORI_OPTIONS[0], deskripsi: '', satuan: SATUAN_OPTIONS[0], stok: '0', stokMinimum: '5' }
   const [form, setForm] = useState(EMPTY)
+  const kodeBarang = form.kodeBarang ?? nextKode
   const [imageFile, setImageFile] = useState(null)
   const [imagePreview, setImagePreview] = useState(null)
 
@@ -200,7 +217,7 @@ function TambahBarangDialog({ open, onOpenChange, allItems }) {
     e.preventDefault()
     try {
       const newBarang = await doCreate({
-        kodeBarang:  form.kodeBarang.trim().toUpperCase(),
+        kodeBarang:  kodeBarang.trim().toUpperCase(),
         namaBarang:  form.namaBarang.trim(),
         kategori:    form.kategori || undefined,
         deskripsi:   form.deskripsi.trim() || undefined,
@@ -216,7 +233,7 @@ function TambahBarangDialog({ open, onOpenChange, allItems }) {
       onOpenChange(false)
     } catch (err) {
       const code = err.response?.data?.error?.code
-      toast.error(code === 'DUPLICATE_ENTRY' ? `Kode ${form.kodeBarang} sudah digunakan` : (err.response?.data?.error?.message ?? 'Gagal menyimpan'))
+      toast.error(code === 'DUPLICATE_ENTRY' ? `Kode ${kodeBarang} sudah digunakan` : (err.response?.data?.error?.message ?? 'Gagal menyimpan'))
     }
   }
 
@@ -236,7 +253,8 @@ function TambahBarangDialog({ open, onOpenChange, allItems }) {
         <div style={{ padding: '22px 24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
             <Field label="Kode Barang">
-              <input value={form.kodeBarang} onChange={set('kodeBarang')} required
+              <input value={kodeBarang} onChange={set('kodeBarang')} required
+                placeholder={loadingKode ? 'Memuat kode…' : `mis. ${KODE_PREFIX}00001`}
                 style={{ ...inputStyle, fontFamily: "'JetBrains Mono', monospace" }} onFocus={fi} onBlur={bl} />
             </Field>
             <Field label="Kategori">
@@ -573,7 +591,6 @@ export default function BarangListPage() {
         key={String(dialogTambah)}
         open={dialogTambah}
         onOpenChange={setDialogTambah}
-        allItems={allItems}
       />
 
       <EditBarangDialog

@@ -14,8 +14,54 @@
  *   - stok_masuk & log_stok immutable (INSERT only).
  */
 
+import { Prisma } from '@prisma/client';
 import prisma from '../config/prisma.js';
 import { AppError } from '../utils/app-error.js';
+
+// =============================================================
+// Internal helpers -- kode restock
+// =============================================================
+
+/** Percobaan maksimal bila kode restock bentrok karena restock bersamaan. */
+const KODE_RESTOCK_MAX_ATTEMPTS = 3;
+
+/**
+ * Generate kode restock berikutnya: RS-YYYY-NNN.
+ *
+ * Nomor = nomor TERBESAR yang sudah ada di tahun itu + 1 (bukan COUNT baris),
+ * agar tidak bentrok bila ada baris stok_masuk yang pernah dihapus.
+ * Nomor dibandingkan sebagai angka supaya tetap benar setelah melewati 999.
+ *
+ * @param {Prisma.TransactionClient} tx
+ * @returns {Promise<string>}
+ */
+async function generateKodeRestock(tx) {
+  const tahun = new Date().getFullYear();
+  const prefix = `RS-${tahun}-`;
+
+  const [{ maxNo }] = await tx.$queryRaw`
+    SELECT COALESCE(MAX(CAST(split_part(kode_restock, '-', 3) AS INTEGER)), 0)::int AS "maxNo"
+    FROM stok_masuk
+    WHERE kode_restock LIKE ${`${prefix}%`}
+      AND split_part(kode_restock, '-', 3) ~ '^[0-9]+$'
+  `;
+
+  return `${prefix}${String(maxNo + 1).padStart(3, '0')}`;
+}
+
+/**
+ * True bila error adalah unique violation pada kolom kode_restock.
+ *
+ * @param {unknown} err
+ */
+function isKodeRestockConflict(err) {
+  if (!(err instanceof Prisma.PrismaClientKnownRequestError) || err.code !== 'P2002') {
+    return false;
+  }
+  const target = err.meta?.target;
+  const targets = Array.isArray(target) ? target : [String(target ?? '')];
+  return targets.some((t) => /kode_?restock/i.test(String(t)));
+}
 
 // =============================================================
 // Internal helpers -- response shaping
@@ -169,6 +215,26 @@ function buildStokMasukWhere({ barangId, from, to }) {
  * @throws {AppError} 404 BARANG_NOT_FOUND
  */
 export async function restockBarang(adminId, data) {
+  // Retry seluruh transaksi bila kode restock bentrok (dua restock bersamaan
+  // membaca nomor terbesar yang sama). Transaksi yang gagal sudah di-rollback,
+  // jadi stok tidak pernah bertambah dua kali.
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await restockBarangOnce(adminId, data);
+    } catch (err) {
+      if (attempt < KODE_RESTOCK_MAX_ATTEMPTS && isKodeRestockConflict(err)) continue;
+      throw err;
+    }
+  }
+}
+
+/**
+ * Satu percobaan restock dalam satu transaksi.
+ *
+ * @param {string} adminId
+ * @param {{ barangId: string, jumlahMasuk: number, sumber: string, tanggal: Date }} data
+ */
+async function restockBarangOnce(adminId, data) {
   return prisma.$transaction(async (tx) => {
     const barang = await tx.barang.findUnique({
       where: { id: data.barangId },
@@ -187,11 +253,7 @@ export async function restockBarang(adminId, data) {
       select: { id: true, kodeBarang: true, stok: true },
     });
 
-    const tahun = new Date().getFullYear();
-    const countTahunIni = await tx.stokMasuk.count({
-      where: { createdAt: { gte: new Date(`${tahun}-01-01`) } },
-    });
-    const kodeRestock = `RS-${tahun}-${String(countTahunIni + 1).padStart(3, '0')}`;
+    const kodeRestock = await generateKodeRestock(tx);
 
     const stokMasuk = await tx.stokMasuk.create({
       data: {
