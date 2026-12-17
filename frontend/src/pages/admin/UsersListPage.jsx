@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useSearchParams, useNavigate } from 'react-router-dom'
+import { UserPlus } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { DataTable } from '@/components/shared/DataTable'
@@ -7,7 +8,7 @@ import { StatusBadge } from '@/components/shared/StatusBadge'
 import { UserDetailDialog } from '@/components/shared/UserDetailDialog'
 import { useUsers, useVerifyUser, useRejectUser, useDeactivateUser } from '@/hooks/useUsers'
 import { STATUS_AKUN } from '@/utils/statusConfig'
-import { Toolbar, FilterSelect } from '@/components/shared/GatkUI'
+import { Toolbar, FilterSelect, BtnPrimary } from '@/components/shared/GatkUI'
 
 const ROLE_OPTIONS   = [{ value: 'ADMIN', label: 'Admin' }, { value: 'STAFF', label: 'Staff' }, { value: 'PETUGAS', label: 'Petugas' }]
 const STATUS_OPTIONS = Object.entries(STATUS_AKUN).map(([v, { label }]) => ({ value: v, label }))
@@ -16,6 +17,7 @@ const LIMIT = 10
 
 export default function UsersListPage() {
   const [sp, setSp] = useSearchParams()
+  const navigate    = useNavigate()
 
   const page       = parseInt(sp.get('page') || '1', 10)
   const role       = sp.get('role')       || ''
@@ -183,6 +185,11 @@ export default function UsersListPage() {
       <PageHeader
         title="Manajemen User"
         subtitle="Kelola dan setujui akun pengguna yang mendaftar"
+        action={
+          <BtnPrimary onClick={() => navigate('/admin/users/tambah')}>
+            <UserPlus size={16} /> Tambah User
+          </BtnPrimary>
+        }
       />
 
       <Toolbar
