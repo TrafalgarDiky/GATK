@@ -20,6 +20,8 @@ const now = new Date()
 const DEF_FROM = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString().slice(0, 10)
 const DEF_TO   = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0)).toISOString().slice(0, 10)
 
+const LIMIT = 10
+
 const inputStyle = {
   height: '42px', padding: '0 13px', borderRadius: '10px',
   border: '1px solid #e4e8ee', background: '#fff', color: '#0e1726',
@@ -37,6 +39,7 @@ export default function LaporanMutasiPage() {
   const [from,    setFrom]    = useState(DEF_FROM)
   const [to,      setTo]      = useState(DEF_TO)
   const [applied, setApplied] = useState({ from: DEF_FROM, to: DEF_TO })
+  const [page,    setPage]    = useState(1)
 
   const { data, isLoading } = useLaporanMutasi({
     from: applied.from,
@@ -46,6 +49,12 @@ export default function LaporanMutasiPage() {
   const items   = data?.items   ?? []
   const summary = data?.summary ?? {}
   const byJenis = summary.byJenis ?? {}
+
+  // Pagination di sisi klien: backend mengirim seluruh transaksi periode (saldo berjalan
+  // dihitung berurutan), jadi tabel cukup dipotong per halaman. Ekspor CSV tetap semua baris.
+  const totalPages = Math.max(1, Math.ceil(items.length / LIMIT))
+  const safePage   = Math.min(page, totalPages)
+  const pageItems  = items.slice((safePage - 1) * LIMIT, safePage * LIMIT)
 
   function focus(e) { e.target.style.borderColor = '#2563eb'; e.target.style.boxShadow = '0 0 0 3.5px rgba(37,99,235,.14)' }
   function blur(e)  { e.target.style.borderColor = '#e4e8ee'; e.target.style.boxShadow = 'none' }
@@ -224,7 +233,7 @@ export default function LaporanMutasiPage() {
           </p>
         )}
         <button
-          onClick={() => setApplied({ from, to })}
+          onClick={() => { setApplied({ from, to }); setPage(1) }}
           style={{
             height: '42px', padding: '0 20px', borderRadius: '10px', border: 'none',
             background: '#0e1726', color: '#fff', fontSize: '13.5px', fontWeight: 600,
@@ -276,12 +285,13 @@ export default function LaporanMutasiPage() {
 
       <DataTable
         columns={columns}
-        data={items}
+        data={pageItems}
         loading={isLoading}
         emptyTitle="Tidak ada mutasi stok"
         emptyDescription="Belum ada transaksi stok dalam periode ini"
-        page={1}
-        totalPages={1}
+        page={safePage}
+        totalPages={totalPages}
+        onPageChange={setPage}
       />
     </>
   )
