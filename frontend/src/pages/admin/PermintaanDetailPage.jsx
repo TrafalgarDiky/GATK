@@ -12,6 +12,8 @@ import { PageHeader } from '@/components/shared/PageHeader'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { LoadingSkeleton } from '@/components/shared/LoadingSkeleton'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
+import { RejectReasonHint } from '@/components/shared/RejectReasonHint'
+import { REJECT_REASON_MIN, isRejectReasonTooShort, rejectReasonBorder } from '@/utils/rejectReason'
 import { BtnOutline, BtnPrimary, BtnDanger, BtnSuccess, CodePill } from '@/components/shared/GatkUI'
 
 function formatDate(iso) {
@@ -26,6 +28,8 @@ function formatCountdown(seconds) {
 }
 
 function RejectDialogBody({ rejectReason, setRejectReason }) {
+  const [focused, setFocused] = useState(false)
+  const tooShort = isRejectReasonTooShort(rejectReason)
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
       <p style={{ margin: 0, fontSize: '13px', color: '#6b7689' }}>
@@ -37,17 +41,22 @@ function RejectDialogBody({ rejectReason, setRejectReason }) {
         rows={4}
         maxLength={500}
         placeholder="Masukkan alasan penolakan (minimal 5 karakter)..."
+        aria-invalid={tooShort}
         style={{
-          width: '100%', borderRadius: '10px', border: '1px solid #e4e8ee',
+          width: '100%', borderRadius: '10px',
+          border: `1px solid ${rejectReasonBorder(rejectReason, focused)}`,
+          boxShadow: focused
+            ? (tooShort ? '0 0 0 3.5px rgba(229,72,77,.14)' : '0 0 0 3.5px rgba(37,99,235,.14)')
+            : 'none',
           background: '#fff', padding: '10px 13px', fontSize: '13.5px',
           color: '#0e1726', outline: 'none', resize: 'none',
           fontFamily: 'inherit', boxSizing: 'border-box',
           transition: 'border-color .14s, box-shadow .14s',
         }}
-        onFocus={e => { e.target.style.borderColor = '#2563eb'; e.target.style.boxShadow = '0 0 0 3.5px rgba(37,99,235,.14)' }}
-        onBlur={e => { e.target.style.borderColor = '#e4e8ee'; e.target.style.boxShadow = 'none' }}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
       />
-      <p style={{ margin: 0, fontSize: '11.5px', color: '#98a2b3', textAlign: 'right' }}>{rejectReason.length}/500</p>
+      <RejectReasonHint reason={rejectReason} />
     </div>
   )
 }
@@ -101,6 +110,10 @@ export default function PermintaanDetailPage() {
   }
 
   function handleReject() {
+    if (rejectReason.trim().length < REJECT_REASON_MIN) {
+      toast.error(`Alasan terlalu pendek, minimal ${REJECT_REASON_MIN} karakter`)
+      return
+    }
     doReject({ id, body: { catatanAdmin: rejectReason } }, {
       onSuccess: () => { toast.success('Permintaan ditolak'); navigate('/admin/permintaan') },
       onError: (err) => {

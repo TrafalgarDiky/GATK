@@ -4,12 +4,15 @@ import { useAuth } from '@/hooks/useAuth'
 import {
   usePermintaanById,
   useLockPermintaan,
+  useUnlockPermintaan,
   useApprovePermintaan,
   useRejectPermintaan,
 } from '@/hooks/usePermintaan'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { CodePill } from '@/components/shared/GatkUI'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
+import { RejectReasonHint } from '@/components/shared/RejectReasonHint'
+import { REJECT_REASON_MIN, isRejectReasonTooShort, rejectReasonBorder } from '@/utils/rejectReason'
 
 // ── helpers ──────────────────────────────────────────────────
 function fmtDate(iso) {
@@ -83,13 +86,15 @@ function InfoRow({ label, children }) {
 export function PermintaanDetailDialog({ id, open, onOpenChange }) {
   const { user } = useAuth()
 
-  const { data: permintaan, isLoading, refetch } = usePermintaanById(id)
+  const { data: permintaan, isLoading, refetch, dataUpdatedAt } = usePermintaanById(id)
   const { mutate: doLock,    isPending: locking   } = useLockPermintaan()
+  const { mutate: doUnlock } = useUnlockPermintaan()
   const { mutate: doApprove, isPending: approving } = useApprovePermintaan()
   const { mutate: doReject,  isPending: rejecting  } = useRejectPermintaan()
 
   const [step,         setStep]         = useState('view') // 'view' | 'reject'
   const [rejectReason, setRejectReason] = useState('')
+  const [reasonFocused, setReasonFocused] = useState(false)
 
   // Reset step on open/id change
   useEffect(() => {
@@ -99,10 +104,22 @@ export function PermintaanDetailDialog({ id, open, onOpenChange }) {
   if (!open) return null
 
   const isMenunggu      = permintaan?.statusAdmin === 'MENUNGGU_ADMIN'
-  const isLockedByMe    = permintaan?.assignedAdminId === user?.id
-  const isLockedByOther = !!permintaan?.lockedAt && !isLockedByMe
+  const LOCK_TTL_MS  = 15 * 60 * 1000
+  const isLockActive = !!permintaan?.lockedAt &&
+    dataUpdatedAt - new Date(permintaan.lockedAt).getTime() < LOCK_TTL_MS
+  const isLockedByMe    = isLockActive && permintaan?.assignedAdminId === user?.id
+  const isLockedByOther = isLockActive && permintaan?.assignedAdminId !== user?.id
   const canAct          = isLockedByMe && isMenunggu
   const showRejection   = permintaan?.catatanAdmin && permintaan?.statusAdmin === 'DITOLAK_ADMIN'
+
+  function releaseLockIfHeld() {
+    if (step === 'reject' && isLockedByMe && isMenunggu) doUnlock({ id })
+  }
+
+  function handleOpenChange(v) {
+    if (!v) releaseLockIfHeld()
+    onOpenChange(v)
+  }
 
   function withLock(cb) {
     if (canAct) { cb(); return }
@@ -130,7 +147,7 @@ export function PermintaanDetailDialog({ id, open, onOpenChange }) {
   }
 
   function handleReject() {
-    if (rejectReason.trim().length < 5) { toast.error('Alasan minimal 5 karakter'); return }
+    if (rejectReason.trim().length < REJECT_REASON_MIN) { toast.error(`Alasan terlalu pendek, minimal ${REJECT_REASON_MIN} karakter`); return }
     doReject({ id, body: { catatanAdmin: rejectReason } }, {
       onSuccess: () => { toast.success('Permintaan ditolak'); onOpenChange(false) },
       onError: err => {
@@ -143,7 +160,7 @@ export function PermintaanDetailDialog({ id, open, onOpenChange }) {
 
   // ── Render ─────────────────────────────────────────────────
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent style={{
         maxWidth: '540px',
         padding: 0,
@@ -268,19 +285,22 @@ export function PermintaanDetailDialog({ id, open, onOpenChange }) {
                     placeholder="Masukkan alasan penolakan (minimal 5 karakter)…"
                     value={rejectReason}
                     onChange={e => setRejectReason(e.target.value)}
+                    aria-invalid={isRejectReasonTooShort(rejectReason)}
                     style={{
-                      width: '100%', borderRadius: '10px', border: '1px solid #e4e8ee',
+                      width: '100%', borderRadius: '10px',
+                      border: `1px solid ${rejectReasonBorder(rejectReason, reasonFocused)}`,
+                      boxShadow: reasonFocused
+                        ? (isRejectReasonTooShort(rejectReason) ? '0 0 0 3.5px rgba(229,72,77,.14)' : '0 0 0 3.5px rgba(37,99,235,.14)')
+                        : 'none',
                       padding: '10px 13px', fontSize: '13.5px', color: '#0e1726',
                       background: '#fff', outline: 'none', resize: 'none',
                       fontFamily: 'inherit', boxSizing: 'border-box',
                       transition: 'border-color .14s, box-shadow .14s',
                     }}
-                    onFocus={e => { e.target.style.borderColor = '#2563eb'; e.target.style.boxShadow = '0 0 0 3.5px rgba(37,99,235,.14)' }}
-                    onBlur={e => { e.target.style.borderColor = '#e4e8ee'; e.target.style.boxShadow = 'none' }}
+                    onFocus={() => setReasonFocused(true)}
+                    onBlur={() => setReasonFocused(false)}
                   />
-                  <p style={{ margin: 0, fontSize: '11.5px', color: '#98a2b3', textAlign: 'right' }}>
-                    {rejectReason.length}/500
-                  </p>
+                  <RejectReasonHint reason={rejectReason} />
                 </div>
               )}
             </>
@@ -296,18 +316,18 @@ export function PermintaanDetailDialog({ id, open, onOpenChange }) {
           borderRadius: '0 0 18px 18px',
         }}>
           {!permintaan || !isMenunggu ? (
-            <Btn variant="dark" onClick={() => onOpenChange(false)}>Tutup</Btn>
+            <Btn variant="dark" onClick={() => handleOpenChange(false)}>Tutup</Btn>
           ) : step === 'reject' ? (
             <>
-              <Btn variant="outline" onClick={() => { setStep('view'); setRejectReason('') }}>
+              <Btn variant="outline" onClick={() => { releaseLockIfHeld(); setStep('view'); setRejectReason('') }}>
                 Batal
               </Btn>
-              <Btn variant="danger" onClick={handleReject} disabled={rejecting || rejectReason.trim().length < 5}>
+              <Btn variant="danger" onClick={handleReject} disabled={rejecting || rejectReason.trim().length < REJECT_REASON_MIN}>
                 {rejecting ? 'Memproses…' : 'Konfirmasi Tolak'}
               </Btn>
             </>
           ) : isLockedByOther ? (
-            <Btn variant="dark" onClick={() => onOpenChange(false)}>Tutup</Btn>
+            <Btn variant="dark" onClick={() => handleOpenChange(false)}>Tutup</Btn>
           ) : (
             <>
               <Btn variant="danger" onClick={handleTolakClick} disabled={locking || rejecting}>
