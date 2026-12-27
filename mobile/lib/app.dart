@@ -38,6 +38,8 @@ class _GatkAppState extends State<GatkApp> {
 
     // Wire up auth failure callback: when token refresh fails, force logout
     _apiClient.onAuthFailed = _authProvider.handleAuthFailure;
+    _apiClient.onPasswordChangeRequired =
+        _authProvider.markPasswordChangeRequired;
 
     _tugasProvider = TugasProvider(TugasRepository(_apiClient));
     _dashboardProvider = DashboardProvider(DashboardRepository(_apiClient));

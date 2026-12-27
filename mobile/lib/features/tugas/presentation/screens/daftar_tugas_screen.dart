@@ -8,6 +8,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../shared/widgets/tugas_card.dart';
 import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/app_header.dart';
+import '../../../../shared/widgets/error_state.dart';
 
 class DaftarTugasScreen extends StatefulWidget {
   const DaftarTugasScreen({super.key});
@@ -87,8 +88,7 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
     );
   }
 
-  Widget _buildBody(
-      TugasProvider provider, List tersedia, List mine) {
+  Widget _buildBody(TugasProvider provider, List tersedia, List mine) {
     final loading =
         _tab == 0 ? provider.loadingAvailable : provider.loadingMyTugas;
     final error = _tab == 0 ? provider.errorAvailable : provider.errorMyTugas;
@@ -99,35 +99,14 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
     }
 
     if (error != null && list.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.wifi_off_rounded,
-                color: AppTheme.textSecondary, size: 48),
-            const SizedBox(height: 12),
-            Text('Gagal memuat',
-                style: GoogleFonts.plusJakartaSans(
-                    color: AppTheme.textSecondary)),
-            const SizedBox(height: 16),
-            SizedBox(
-              width: 140,
-              child: OutlinedButton(
-                onPressed: _refresh,
-                child: const Text('Coba Lagi'),
-              ),
-            ),
-          ],
-        ),
-      );
+      return ErrorState(error: error, onRetry: _refresh);
     }
 
     if (list.isEmpty) {
       return EmptyState(
         icon: _tab == 0 ? Icons.inbox_rounded : Icons.layers_rounded,
-        title: _tab == 0
-            ? 'Tidak Ada Tugas Tersedia'
-            : 'Belum Ada Tugas Diambil',
+        title:
+            _tab == 0 ? 'Tidak Ada Tugas Tersedia' : 'Belum Ada Tugas Diambil',
         subtitle: _tab == 0
             ? 'Permintaan ATK yang masuk akan muncul di sini.'
             : 'Ambil tugas dari tab Tersedia untuk mulai memproses.',
@@ -201,8 +180,7 @@ class _SegBtn extends StatelessWidget {
               ),
               const SizedBox(width: 7),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
                   color: active ? AppTheme.primary : AppTheme.divider,
                   borderRadius: BorderRadius.circular(999),

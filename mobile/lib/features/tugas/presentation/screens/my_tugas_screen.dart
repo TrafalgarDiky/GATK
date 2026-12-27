@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 import '../providers/tugas_provider.dart';
-import '../../../../core/theme/app_theme.dart';
 import '../../../../shared/widgets/tugas_card.dart';
 import '../../../../shared/widgets/empty_state.dart';
+import '../../../../shared/widgets/error_state.dart';
 
 class MyTugasScreen extends StatefulWidget {
   const MyTugasScreen({super.key});
@@ -47,23 +47,9 @@ class _MyTugasScreenState extends State<MyTugasScreen> {
     }
 
     if (provider.errorMyTugas != null) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.wifi_off_rounded,
-                color: AppTheme.textSecondary, size: 48),
-            const SizedBox(height: 12),
-            const Text('Gagal memuat',
-                style: TextStyle(color: AppTheme.textSecondary)),
-            const SizedBox(height: 16),
-            OutlinedButton(
-              onPressed: () => context.read<TugasProvider>().loadMyTugas(),
-              child: const Text('Coba Lagi'),
-            ),
-          ],
-        ),
-      );
+      return ErrorState(
+          error: provider.errorMyTugas,
+          onRetry: () => context.read<TugasProvider>().loadMyTugas());
     }
 
     if (provider.myTugas.isEmpty) {

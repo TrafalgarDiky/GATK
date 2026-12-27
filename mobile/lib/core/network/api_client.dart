@@ -1,12 +1,17 @@
 import 'package:dio/dio.dart';
 import '../constants/api_constants.dart';
 import '../storage/secure_storage.dart';
+import 'api_error.dart';
 
 class ApiClient {
   late final Dio _dio;
 
   // Set by AuthProvider after creation to avoid circular dependency
   void Function()? onAuthFailed;
+
+  // Dipanggil saat backend membalas 403 PASSWORD_CHANGE_REQUIRED
+  // (mis. Admin me-reset password saat petugas sedang login).
+  void Function()? onPasswordChangeRequired;
 
   ApiClient() {
     _dio = Dio(
@@ -41,7 +46,24 @@ class ApiClient {
     DioException err,
     ErrorInterceptorHandler handler,
   ) async {
-    if (err.response?.statusCode != 401) {
+    final status = err.response?.statusCode;
+
+    if (status == 403 && apiErrorCode(err) == 'PASSWORD_CHANGE_REQUIRED') {
+      onPasswordChangeRequired?.call();
+      handler.next(err);
+      return;
+    }
+
+    if (status != 401) {
+      handler.next(err);
+      return;
+    }
+
+    // 401 dari login / ganti password berarti kredensial salah, bukan token
+    // kedaluwarsa — jangan refresh (bisa memicu retry berulang / logout paksa).
+    final path = err.requestOptions.path;
+    if (path.contains(ApiConstants.login) ||
+        path.contains(ApiConstants.changePassword)) {
       handler.next(err);
       return;
     }
@@ -65,8 +87,7 @@ class ApiClient {
         data: {'refreshToken': refreshToken},
       );
 
-      final newAccessToken =
-          refreshResp.data['data']['accessToken'] as String;
+      final newAccessToken = refreshResp.data['data']['accessToken'] as String;
       await SecureStorage.saveAccessToken(newAccessToken);
 
       // Retry the original request with the new token

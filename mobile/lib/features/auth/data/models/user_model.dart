@@ -26,4 +26,14 @@ class UserModel {
         statusAkun: json['statusAkun'] as String,
         mustChangePassword: json['mustChangePassword'] as bool? ?? false,
       );
+
+  UserModel copyWith({bool? mustChangePassword}) => UserModel(
+        id: id,
+        nama: nama,
+        email: email,
+        role: role,
+        divisi: divisi,
+        statusAkun: statusAkun,
+        mustChangePassword: mustChangePassword ?? this.mustChangePassword,
+      );
 }

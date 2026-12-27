@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import '../../../../core/network/api_error.dart';
 import '../../data/tugas_repository.dart';
 import '../../data/models/tugas_model.dart';
 
@@ -15,9 +16,11 @@ class TugasProvider extends ChangeNotifier {
   bool _loadingRiwayat = false;
   bool _actionLoading = false;
 
-  String? _errorAvailable;
-  String? _errorMyTugas;
-  String? _errorRiwayat;
+  // Simpan objek error asli (bukan string) supaya UI bisa membedakan
+  // masalah jaringan vs masalah akun (lihat ErrorState).
+  Object? _errorAvailable;
+  Object? _errorMyTugas;
+  Object? _errorRiwayat;
   String? _actionError;
   String? _actionErrorCode;
 
@@ -30,9 +33,9 @@ class TugasProvider extends ChangeNotifier {
   bool get loadingRiwayat => _loadingRiwayat;
   bool get actionLoading => _actionLoading;
 
-  String? get errorAvailable => _errorAvailable;
-  String? get errorMyTugas => _errorMyTugas;
-  String? get errorRiwayat => _errorRiwayat;
+  Object? get errorAvailable => _errorAvailable;
+  Object? get errorMyTugas => _errorMyTugas;
+  Object? get errorRiwayat => _errorRiwayat;
   String? get actionError => _actionError;
   String? get actionErrorCode => _actionErrorCode;
 
@@ -47,7 +50,7 @@ class TugasProvider extends ChangeNotifier {
       final result = await _repo.getAvailable();
       _available = result.items;
     } catch (e) {
-      _errorAvailable = e.toString();
+      _errorAvailable = e;
     } finally {
       _loadingAvailable = false;
       notifyListeners();
@@ -63,7 +66,7 @@ class TugasProvider extends ChangeNotifier {
       final result = await _repo.getMyTugas();
       _myTugas = result.items;
     } catch (e) {
-      _errorMyTugas = e.toString();
+      _errorMyTugas = e;
     } finally {
       _loadingMyTugas = false;
       notifyListeners();
@@ -79,7 +82,7 @@ class TugasProvider extends ChangeNotifier {
       final result = await _repo.getHistory();
       _riwayat = result.items;
     } catch (e) {
-      _errorRiwayat = e.toString();
+      _errorRiwayat = e;
     } finally {
       _loadingRiwayat = false;
       notifyListeners();
@@ -128,16 +131,7 @@ class TugasProvider extends ChangeNotifier {
     }
   }
 
-  /// Ambil `error.code` dari body respons backend (sendError), jika ada.
-  String? _extractErrorCode(dynamic e) {
-    if (e is! DioException) return null;
-    final data = e.response?.data;
-    if (data is! Map) return null;
-    final error = data['error'];
-    if (error is! Map) return null;
-    final code = error['code'];
-    return code is String ? code : null;
-  }
+  String? _extractErrorCode(dynamic e) => apiErrorCode(e);
 
   String _parseActionError(dynamic e) {
     if (e is DioException) {

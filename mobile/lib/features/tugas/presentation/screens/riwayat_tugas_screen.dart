@@ -9,6 +9,7 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/status_badge.dart';
 import '../../../../shared/widgets/app_header.dart';
+import '../../../../shared/widgets/error_state.dart';
 
 class RiwayatTugasScreen extends StatefulWidget {
   const RiwayatTugasScreen({super.key});
@@ -44,27 +45,9 @@ class _RiwayatTugasScreenState extends State<RiwayatTugasScreen> {
     }
 
     if (provider.errorRiwayat != null) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.wifi_off_rounded,
-                color: AppTheme.textSecondary, size: 48),
-            const SizedBox(height: 12),
-            Text('Gagal memuat',
-                style: GoogleFonts.plusJakartaSans(
-                    color: AppTheme.textSecondary)),
-            const SizedBox(height: 16),
-            SizedBox(
-              width: 140,
-              child: OutlinedButton(
-                onPressed: () => context.read<TugasProvider>().loadRiwayat(),
-                child: const Text('Coba Lagi'),
-              ),
-            ),
-          ],
-        ),
-      );
+      return ErrorState(
+          error: provider.errorRiwayat,
+          onRetry: () => context.read<TugasProvider>().loadRiwayat());
     }
 
     if (provider.riwayat.isEmpty) {
@@ -143,15 +126,13 @@ class _RiwayatTugasScreenState extends State<RiwayatTugasScreen> {
                             color: AppTheme.cardBg,
                             borderRadius: BorderRadius.circular(14),
                             child: InkWell(
-                              onTap: () =>
-                                  context.push('/tugas/${tugas.id}'),
+                              onTap: () => context.push('/tugas/${tugas.id}'),
                               borderRadius: BorderRadius.circular(14),
                               child: Container(
                                 padding: const EdgeInsets.all(14),
                                 decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(14),
-                                  border:
-                                      Border.all(color: AppTheme.divider),
+                                  border: Border.all(color: AppTheme.divider),
                                   boxShadow: const [
                                     BoxShadow(
                                       color: Color(0x0D0E1726),
@@ -161,24 +142,20 @@ class _RiwayatTugasScreenState extends State<RiwayatTugasScreen> {
                                   ],
                                 ),
                                 child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Row(
                                       children: [
                                         Container(
-                                          padding:
-                                              const EdgeInsets.symmetric(
-                                                  horizontal: 8,
-                                                  vertical: 3),
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 8, vertical: 3),
                                           decoration: BoxDecoration(
                                             color: AppTheme.accentSoft,
                                             borderRadius:
                                                 BorderRadius.circular(7),
                                           ),
                                           child: Text(
-                                            permintaan?.kodePermintaan ??
-                                                '—',
+                                            permintaan?.kodePermintaan ?? '—',
                                             style: GoogleFonts.jetBrainsMono(
                                               fontSize: 12,
                                               fontWeight: FontWeight.w600,
@@ -187,11 +164,9 @@ class _RiwayatTugasScreenState extends State<RiwayatTugasScreen> {
                                           ),
                                         ),
                                         const SizedBox(width: 8),
-                                        StatusBadge(
-                                            status: tugas.statusTugas),
+                                        StatusBadge(status: tugas.statusTugas),
                                         const Spacer(),
-                                        const Icon(
-                                            Icons.chevron_right_rounded,
+                                        const Icon(Icons.chevron_right_rounded,
                                             size: 18,
                                             color: AppTheme.textFaint),
                                       ],
@@ -207,23 +182,21 @@ class _RiwayatTugasScreenState extends State<RiwayatTugasScreen> {
                                           const SizedBox(width: 4),
                                           Text(
                                             permintaan.peminta.nama,
-                                            style:
-                                                GoogleFonts.plusJakartaSans(
+                                            style: GoogleFonts.plusJakartaSans(
                                               fontSize: 12,
                                               color: AppTheme.textSecondary,
                                             ),
                                           ),
                                           const SizedBox(width: 12),
-                                          const Icon(
-                                              Icons.business_outlined,
+                                          const Icon(Icons.business_outlined,
                                               size: 13,
                                               color: AppTheme.textSecondary),
                                           const SizedBox(width: 4),
                                           Expanded(
                                             child: Text(
                                               permintaan.peminta.divisi,
-                                              style: GoogleFonts
-                                                  .plusJakartaSans(
+                                              style:
+                                                  GoogleFonts.plusJakartaSans(
                                                 fontSize: 12,
                                                 color: AppTheme.textSecondary,
                                               ),

@@ -83,6 +83,36 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Dipanggil ApiClient saat backend membalas PASSWORD_CHANGE_REQUIRED.
+  /// Router akan otomatis mengarahkan ke /ganti-password.
+  void markPasswordChangeRequired() {
+    final current = _user;
+    if (current == null || current.mustChangePassword) return;
+    _user = current.copyWith(mustChangePassword: true);
+    notifyListeners();
+  }
+
+  /// Ganti password lalu muat ulang profil dari backend, supaya
+  /// mustChangePassword ikut ter-update (false) dan router membuka menu utama.
+  /// Melempar error dari backend apa adanya — pesan dipetakan di layar.
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    await _repo.changePassword(
+      currentPassword: currentPassword,
+      newPassword: newPassword,
+    );
+    try {
+      _user = await _repo.getMe();
+    } catch (_) {
+      // Password sudah berhasil diganti di backend; kalau /me gagal,
+      // cukup set flag lokal supaya petugas tidak terkunci di layar ini.
+      _user = _user?.copyWith(mustChangePassword: false);
+    }
+    notifyListeners();
+  }
+
   void refreshUser(UserModel updated) {
     _user = updated;
     notifyListeners();
@@ -108,8 +138,7 @@ class AuthProvider extends ChangeNotifier {
     if (str.contains('ACCOUNT_REJECTED') || str.contains('ditolak')) {
       return 'Akun telah ditolak. Hubungi admin.';
     }
-    if (str.contains('SocketException') ||
-        str.contains('Connection refused')) {
+    if (str.contains('SocketException') || str.contains('Connection refused')) {
       return 'Tidak dapat terhubung ke server.';
     }
     return 'Login gagal. Coba lagi.';

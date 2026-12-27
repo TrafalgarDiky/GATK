@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import '../../features/auth/presentation/providers/auth_provider.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
+import '../../features/auth/presentation/screens/ganti_password_screen.dart';
 import '../../features/splash/presentation/screens/splash_screen.dart';
 import '../../features/dashboard/presentation/screens/dashboard_screen.dart';
 import '../../features/tugas/presentation/screens/daftar_tugas_screen.dart';
@@ -21,10 +22,19 @@ GoRouter buildAppRouter(AuthProvider authProvider) {
       final loc = state.matchedLocation;
       final isPublic = loc == '/login' || loc == '/splash';
 
-      if (status == AuthStatus.unauthenticated && !isPublic) {
-        return '/login';
+      const gantiPassword = '/ganti-password';
+
+      if (status == AuthStatus.unauthenticated) {
+        return isPublic ? null : '/login';
       }
-      if (status == AuthStatus.authenticated && isPublic) {
+
+      // Authenticated: akun dengan password sementara dikunci di layar
+      // ganti password (backend memblokir endpoint lain dengan
+      // PASSWORD_CHANGE_REQUIRED sampai password diganti).
+      if (authProvider.mustChangePassword) {
+        return loc == gantiPassword ? null : gantiPassword;
+      }
+      if (isPublic || loc == gantiPassword) {
         return '/dashboard';
       }
       return null;
@@ -37,6 +47,10 @@ GoRouter buildAppRouter(AuthProvider authProvider) {
       GoRoute(
         path: '/login',
         builder: (context, state) => const LoginScreen(),
+      ),
+      GoRoute(
+        path: '/ganti-password',
+        builder: (context, state) => const GantiPasswordScreen(),
       ),
       // Profil as a push route (not in bottom nav)
       GoRoute(
