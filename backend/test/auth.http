@@ -3,7 +3,7 @@
 ### =============================================================
 ###
 ### Cara pakai:
-###   1. Install extension "REST Client" by Huachao Mao di Cursor/VSCode.
+###   1. Install extension "REST Client" by Huachao Mao di VSCode.
 ###   2. Jalankan server di terminal terpisah: cd backend && npm run dev
 ###   3. Klik tulisan "Send Request" di atas setiap blok REQUEST.
 ###   4. Hasil response muncul di split panel kanan.
