@@ -102,7 +102,6 @@ export default function AuthPage({ initialMode = 'login' }) {
 
   // ── Register state ────────────────────────────────────
   const [rf, setRf]             = useState({ nama: '', email: '', password: '', divisi: '' })
-  const [rRole, setRRole]       = useState('Staff')
   const [rFErr, setRFErr]       = useState({})
   const [rErr, setRErr]         = useState('')
   const [rLoading, setRLoad]    = useState(false)
@@ -115,7 +114,7 @@ export default function AuthPage({ initialMode = 'login' }) {
     setRErr('')
     setRLoad(true)
     try {
-      await authApi.register(rf) // backend always creates STAFF; role UI is visual only
+      await authApi.register(rf) // backend selalu membuat akun STAFF
       navigate('/akun-menunggu')
     } catch (err) {
       const apiError = err.response?.data?.error
@@ -248,29 +247,13 @@ export default function AuthPage({ initialMode = 'login' }) {
               <FieldErr msg={rFErr.password} />
             </div>
 
-            {/* Role selector */}
-            <div style={{ marginBottom: 14 }}>
-              <label style={{ fontSize: 12, fontWeight: 600, color: '#3c4658', display: 'block', marginBottom: 6 }}>Role</label>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 7 }}>
-                {['Admin', 'Staff', 'Petugas'].map(r => (
-                  <label key={r} style={{ position: 'relative', cursor: 'pointer' }}>
-                    <input type="radio" name="regRole" value={r} checked={rRole === r}
-                      onChange={() => setRRole(r)}
-                      style={{ position: 'absolute', opacity: 0, inset: 0, cursor: 'pointer' }} />
-                    <span style={{
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      height: 40, borderRadius: 9, fontSize: 12.5, fontWeight: 600,
-                      border: rRole === r ? '1px solid #d97706' : '1px solid #e4e8ee',
-                      background: rRole === r ? '#fef3c7' : '#fff',
-                      color: rRole === r ? '#92400e' : '#3c4658',
-                      boxShadow: rRole === r ? '0 0 0 3px rgba(217,119,6,.13)' : 'none',
-                      transition: 'border-color .14s, background .14s, color .14s',
-                    }}>
-                      {r}
-                    </span>
-                  </label>
-                ))}
-              </div>
+            {/* Info role — backend selalu membuat akun STAFF; role diatur Admin */}
+            <div style={{
+              marginBottom: 14, padding: '10px 12px', borderRadius: 9,
+              border: '1px solid #fde68a', background: '#fffbeb',
+              color: '#92400e', fontSize: 12, lineHeight: 1.5,
+            }}>
+              Akun baru terdaftar sebagai <strong>Staff</strong>. Role dapat diubah oleh Admin setelah verifikasi.
             </div>
 
             {/* Divisi */}
