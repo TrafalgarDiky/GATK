@@ -21,8 +21,12 @@ export default function PermintaanListPage() {
 
   const [searchInput, setSearchInput] = useState(search)
   const debounceRef = useRef(null)
+  const searchDirty = useRef(false)
 
+  // Hanya jalan saat user benar-benar mengetik — jangan ikut re-run saat URL
+  // (mis. ?page=2) berubah, karena itu akan mereset page ke 1.
   useEffect(() => {
+    if (!searchDirty.current) return
     clearTimeout(debounceRef.current)
     debounceRef.current = setTimeout(() => {
       setSearchParams(prev => {
@@ -33,7 +37,7 @@ export default function PermintaanListPage() {
       })
     }, 400)
     return () => clearTimeout(debounceRef.current)
-  }, [searchInput, setSearchParams])
+  }, [searchInput]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const params = {
     page, limit: LIMIT,
@@ -110,7 +114,7 @@ export default function PermintaanListPage() {
 
       <Toolbar
         searchValue={searchInput}
-        onSearchChange={e => setSearchInput(e.target.value)}
+        onSearchChange={e => { searchDirty.current = true; setSearchInput(e.target.value) }}
         searchPlaceholder="Cari kode atau nama peminta…"
       >
         <FilterSelect value={status} onChange={e => setParam('status', e.target.value)}>

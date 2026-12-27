@@ -18,8 +18,12 @@ export default function TugasMonitoringPage() {
 
   const [searchInput, setSearchInput] = useState(search)
   const debounceRef = useRef(null)
+  const searchDirty = useRef(false)
 
+  // Hanya jalan saat user benar-benar mengetik — jangan ikut re-run saat URL
+  // (mis. ?page=2) berubah, karena itu akan mereset page ke 1.
   useEffect(() => {
+    if (!searchDirty.current) return
     clearTimeout(debounceRef.current)
     debounceRef.current = setTimeout(() => {
       setSp(prev => {
@@ -30,7 +34,7 @@ export default function TugasMonitoringPage() {
       })
     }, 400)
     return () => clearTimeout(debounceRef.current)
-  }, [searchInput, setSp])
+  }, [searchInput]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const { data, isLoading } = useTugasMonitoring({
     page,
@@ -139,7 +143,7 @@ export default function TugasMonitoringPage() {
 
       <Toolbar
         searchValue={searchInput}
-        onSearchChange={e => setSearchInput(e.target.value)}
+        onSearchChange={e => { searchDirty.current = true; setSearchInput(e.target.value) }}
         searchPlaceholder="Cari kode permintaan atau nama peminta…"
       >
         <FilterSelect value={status} onChange={e => setParam('status', e.target.value)}>
