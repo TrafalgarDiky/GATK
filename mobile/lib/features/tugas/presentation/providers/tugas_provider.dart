@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import '../../data/tugas_repository.dart';
 import '../../data/models/tugas_model.dart';
@@ -18,6 +19,7 @@ class TugasProvider extends ChangeNotifier {
   String? _errorMyTugas;
   String? _errorRiwayat;
   String? _actionError;
+  String? _actionErrorCode;
 
   List<TugasModel> get available => _available;
   List<TugasModel> get myTugas => _myTugas;
@@ -32,6 +34,7 @@ class TugasProvider extends ChangeNotifier {
   String? get errorMyTugas => _errorMyTugas;
   String? get errorRiwayat => _errorRiwayat;
   String? get actionError => _actionError;
+  String? get actionErrorCode => _actionErrorCode;
 
   TugasProvider(this._repo);
 
@@ -93,6 +96,7 @@ class TugasProvider extends ChangeNotifier {
 
   void clearActionError() {
     _actionError = null;
+    _actionErrorCode = null;
     notifyListeners();
   }
 
@@ -107,6 +111,7 @@ class TugasProvider extends ChangeNotifier {
   Future<TugasModel?> _runAction(Future<TugasModel> Function() fn) async {
     _actionLoading = true;
     _actionError = null;
+    _actionErrorCode = null;
     notifyListeners();
 
     try {
@@ -115,6 +120,7 @@ class TugasProvider extends ChangeNotifier {
       notifyListeners();
       return result;
     } catch (e) {
+      _actionErrorCode = _extractErrorCode(e);
       _actionError = _parseActionError(e);
       _actionLoading = false;
       notifyListeners();
@@ -122,7 +128,42 @@ class TugasProvider extends ChangeNotifier {
     }
   }
 
+  /// Ambil `error.code` dari body respons backend (sendError), jika ada.
+  String? _extractErrorCode(dynamic e) {
+    if (e is! DioException) return null;
+    final data = e.response?.data;
+    if (data is! Map) return null;
+    final error = data['error'];
+    if (error is! Map) return null;
+    final code = error['code'];
+    return code is String ? code : null;
+  }
+
   String _parseActionError(dynamic e) {
+    if (e is DioException) {
+      final response = e.response;
+      if (response == null) {
+        // Timeout / koneksi gagal: tidak ada respons dari server
+        return 'Tidak dapat terhubung ke server.';
+      }
+      final code = _extractErrorCode(e);
+      final status = response.statusCode;
+      if (code == 'TUGAS_ALREADY_TAKEN') {
+        return 'Tugas sudah diambil petugas lain.';
+      }
+      if (code == 'INVALID_STATUS_TRANSITION') {
+        return 'Status tugas tidak memungkinkan aksi ini.';
+      }
+      if (code == 'TUGAS_NOT_FOUND' || status == 404) {
+        return 'Tugas tidak ditemukan.';
+      }
+      if (code == 'FORBIDDEN' || status == 403) {
+        return 'Anda tidak memiliki akses ke tugas ini.';
+      }
+      return 'Gagal memproses. Coba lagi.';
+    }
+
+    // Fallback untuk error selain DioException
     final str = e.toString();
     if (str.contains('TUGAS_ALREADY_TAKEN')) {
       return 'Tugas sudah diambil petugas lain.';

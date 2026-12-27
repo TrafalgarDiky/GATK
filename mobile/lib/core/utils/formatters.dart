@@ -5,7 +5,7 @@ import '../theme/app_theme.dart';
 String formatDateTime(String isoString) {
   try {
     final dt = DateTime.parse(isoString).toLocal();
-    return DateFormat('dd MMM yyyy, HH:mm', 'id_ID').format(dt);
+    return DateFormat('d MMM yyyy, HH.mm', 'id_ID').format(dt);
   } catch (_) {
     return isoString;
   }
@@ -14,7 +14,7 @@ String formatDateTime(String isoString) {
 String formatDate(String isoString) {
   try {
     final dt = DateTime.parse(isoString).toLocal();
-    return DateFormat('dd MMM yyyy', 'id_ID').format(dt);
+    return DateFormat('d MMM yyyy', 'id_ID').format(dt);
   } catch (_) {
     return isoString;
   }

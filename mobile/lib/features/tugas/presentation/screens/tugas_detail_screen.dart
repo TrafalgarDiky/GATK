@@ -22,6 +22,7 @@ class _TugasDetailScreenState extends State<TugasDetailScreen> {
   TugasModel? _tugas;
   bool _loading = true;
   String? _loadError;
+  bool _takenByOther = false;
 
   @override
   void initState() {
@@ -471,6 +472,8 @@ class _TugasDetailScreenState extends State<TugasDetailScreen> {
       String status, bool isMine, String? myId, TugasProvider provider) {
     switch (status) {
       case 'MENUNGGU':
+        // Sudah diambil petugas lain (409): sembunyikan tombol Ambil Tugas
+        if (_takenByOther) return [];
         return [
           ElevatedButton.icon(
             icon: const Icon(Icons.add_task_rounded, size: 18),
@@ -522,6 +525,12 @@ class _TugasDetailScreenState extends State<TugasDetailScreen> {
       provider.loadAvailable();
       provider.loadMyTugas();
       _showSnack('Tugas berhasil diambil!');
+    } else if (mounted &&
+        provider.actionErrorCode == 'TUGAS_ALREADY_TAKEN') {
+      // Detail tidak dimuat ulang: GET /tugas/:id akan 404 untuk tugas milik
+      // petugas lain. Tetap tampilkan detail + banner, sembunyikan tombol.
+      setState(() => _takenByOther = true);
+      provider.loadAvailable();
     }
   }
 
